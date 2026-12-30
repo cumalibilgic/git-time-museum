@@ -1,5 +1,5 @@
 import type { MuseumTheme } from '../theme.ts';
-import { fitText } from '../scene/signs.ts';
+import { fitText } from '../text.ts';
 
 export interface Caption {
   readonly title?: string | undefined;

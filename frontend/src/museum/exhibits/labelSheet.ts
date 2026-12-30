@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { FILE_KIND_LABELS } from '@git-time-museum/shared';
 import { canvasTexture, createCanvas } from '../materials/paintedTextures.ts';
 import type { LabelContent } from '../scene/museumScene.ts';
-import { fitText } from '../scene/signs.ts';
+import { fitText } from '../text.ts';
 import type { MuseumTheme } from '../theme.ts';
 
 export const PLATE = { width: 1.18, height: 0.3 } as const;
