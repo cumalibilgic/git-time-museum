@@ -111,7 +111,8 @@ export class MuseumRenderer {
     this.#automaticQuality = options.automaticQuality;
     this.#renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      // Smoothing costs too much without a graphics card.
+      antialias: options.quality !== 'low',
       powerPreference: 'high-performance',
     });
     this.#renderer.toneMapping = THREE.ACESFilmicToneMapping;
