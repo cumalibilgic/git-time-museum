@@ -2,11 +2,15 @@
 
 **Explore your repository's history as a living 3D museum.**
 
+[![CI](https://github.com/cumalibilgic/git-time-museum/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/git-time-museum/actions/workflows/ci.yml)
+
 [Türkçe](README.tr.md)
 
 > **Live demo:** not published yet. The demo below runs on your computer in a minute.
 
-![The atrium of the demo museum with daylight, exhibits and the timeline](docs/images/atrium.jpg)
+![A tour from the first commit of the demo to the finished building](docs/images/tour.webp)
+
+![The atrium with daylight, exhibits, the museum map and the timeline](docs/images/atrium.jpg)
 
 Folders become halls, files become exhibits, and the timeline takes the whole
 building back to any commit.
@@ -34,11 +38,12 @@ You need [Node.js](https://nodejs.org) 22.12 or newer and [Git](https://git-scm.
 git clone https://github.com/cumalibilgic/git-time-museum.git
 cd git-time-museum
 npm ci
-npm run build
-npm start
+npm start -- --open
 ```
 
-Open <http://127.0.0.1:4310> and choose **Explore Demo Museum**.
+The first start builds the museum, then your browser opens
+<http://127.0.0.1:4310>. Choose **Explore Demo Museum**. Stop the server with
+`Ctrl+C`. After an update run `npm ci` and `npm run build`.
 
 ## Installation
 
@@ -50,6 +55,7 @@ The steps above are the whole installation. Nothing is installed globally. See
 | `--repo <path>` | Allow one repository and preselect it |
 | `--allow <path>` | Allow every repository below a folder, repeatable |
 | `--port <number>` | Use another port than 4310 |
+| `--open` | Open the museum in your browser |
 
 | Variable | Effect |
 | --- | --- |
@@ -68,7 +74,8 @@ npm start -- --allow "/home/me/code"
 Choose **Open Local Repository** and pick one from the list.
 
 **GitHub repository.** Choose **Explore GitHub Repository** and enter an address
-such as `https://github.com/owner/repository`.
+such as `https://github.com/owner/repository`, or only `owner/repository`. The
+museum can be linked as <http://127.0.0.1:4310/?github=owner/repository>.
 
 **Moving around.** Click a door, an exhibit, the floor or a hall on the map. Or
 walk by yourself:

@@ -17,6 +17,7 @@ First version.
 - Guided and free exploration, museum map, view of the whole building
 - Cinematic tour, PNG pictures and 15 second WebM recordings
 - Project evolution, exhibit history and a panel about sources and limits
+- Reload, back button and `?github=owner/repository` links keep the open museum
 - List view for keyboards, screen readers and browsers without WebGL
 - Three quality levels with automatic selection
 - Bundled demo "Ocean Research Platform" and a static build for GitHub Pages

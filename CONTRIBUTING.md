@@ -47,6 +47,9 @@ Chrome instead of downloading Chromium.
 - Tests create repositories in temporary folders and never use the network.
 - End-to-end tests wait for `data-ready`, `data-settled` and other real states,
   not for a fixed time.
+- After visible changes run `npm run screenshots`. The animation in the README is
+  a video from the Share dialog, converted with
+  `ffmpeg -i tour.webm -vf fps=12,scale=720:-1 -c:v libwebp_anim -quality 55 -loop 0 docs/images/tour.webp`.
 - After changing `demo/scenario.ts` run `npm run demo:build` and commit the result.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/),

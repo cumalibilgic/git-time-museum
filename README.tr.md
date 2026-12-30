@@ -2,11 +2,15 @@
 
 **Reponuzun geçmişini yaşayan bir 3D müze olarak gezin.**
 
+[![CI](https://github.com/cumalibilgic/git-time-museum/actions/workflows/ci.yml/badge.svg)](https://github.com/cumalibilgic/git-time-museum/actions/workflows/ci.yml)
+
 [English](README.md)
 
 > **Canlı demo:** henüz yayımlanmadı. Aşağıdaki demo bilgisayarınızda bir dakikada çalışır.
 
-![Demo müzesinin atriyumu: gün ışığı, sergiler ve zaman çizelgesi](docs/images/atrium.jpg)
+![Demonun ilk commit'inden tamamlanmış binaya uzanan tur](docs/images/tour.webp)
+
+![Atriyum: gün ışığı, sergiler, müze haritası ve zaman çizelgesi](docs/images/atrium.jpg)
 
 Klasörler salonlara, dosyalar sergilere dönüşür. Zaman çizelgesi bütün binayı
 istediğiniz commit'e geri götürür.
@@ -35,12 +39,12 @@ istediğiniz commit'e geri götürür.
 git clone https://github.com/cumalibilgic/git-time-museum.git
 cd git-time-museum
 npm ci
-npm run build
-npm start
+npm start -- --open
 ```
 
-<http://127.0.0.1:4310> adresini açın ve **Explore Demo Museum** düğmesine basın.
-Uygulamanın arayüzü İngilizcedir.
+İlk başlatma müzeyi derler, ardından tarayıcınızda <http://127.0.0.1:4310> açılır.
+**Explore Demo Museum** düğmesine basın. Sunucuyu `Ctrl+C` ile durdurun. Güncelleme
+sonrasında `npm ci` ve `npm run build` çalıştırın. Uygulamanın arayüzü İngilizcedir.
 
 ## Kurulum
 
@@ -52,6 +56,7 @@ PowerShell ve WSL için [docs/windows.md](docs/windows.md) (İngilizce) dosyası
 | `--repo <yol>` | Tek bir repoya izin verir ve onu seçili getirir |
 | `--allow <yol>` | Klasörün altındaki tüm repolara izin verir, tekrarlanabilir |
 | `--port <sayı>` | 4310 yerine başka bir port kullanır |
+| `--open` | Müzeyi tarayıcıda açar |
 
 | Değişken | Etkisi |
 | --- | --- |
@@ -70,7 +75,8 @@ npm start -- --allow "C:\Users\ben\kod"
 **Open Local Repository** düğmesine basın ve listeden bir repo seçin.
 
 **GitHub reposu.** **Explore GitHub Repository** düğmesine basın ve
-`https://github.com/owner/repository` biçiminde bir adres girin.
+`https://github.com/owner/repository` ya da yalnızca `owner/repository` girin. Müzeye
+<http://127.0.0.1:4310/?github=owner/repository> biçiminde bağlantı verilebilir.
 
 **Gezinme.** Bir kapıya, sergiye, zemine veya haritadaki bir salona tıklayın. Ya
 da kendiniz yürüyün:

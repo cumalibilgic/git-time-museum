@@ -9,7 +9,7 @@ Commands are for PowerShell.
    <https://git-scm.com>.
 2. Open a **new** terminal and check that `node --version` and `git --version`
    answer.
-3. Clone the project, then run `npm ci`, `npm run build` and `npm start`.
+3. Clone the project, then run `npm ci` and `npm start`.
 
 ## Allow a folder
 
@@ -40,7 +40,7 @@ npm start
 | --- | --- |
 | `npm.ps1 cannot be loaded because running scripts is disabled` | Use `npm.cmd` instead of `npm`, or the Command Prompt. |
 | `Git is not installed or not on the PATH.` | Install Git and open a new terminal. |
-| `EADDRINUSE` | Another program uses port 4310. Add `--port 4320`. |
+| `Port 4310 is already in use.` | The museum or another program uses it. Add `--port 4320`. |
 | A repository is refused because of its owner | Git only reads repositories that belong to you. See `git help config`, `safe.directory`. |
 | The museum opens as a list | The browser has no WebGL 2. Check `chrome://gpu` and the graphics driver. |
 
