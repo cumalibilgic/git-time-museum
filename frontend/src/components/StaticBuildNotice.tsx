@@ -8,7 +8,7 @@ export function StaticBuildNotice({ feature }: { readonly feature: string }) {
       </p>
       <pre>
         <code>
-          {'git clone https://github.com/cumalibilgic/git-time-museum.git\ncd git-time-museum\nnpm install\nnpm run build\nnode backend/dist/main.js --allow "/path/to/your/code"'}
+          {'git clone https://github.com/cumalibilgic/git-time-museum.git\ncd git-time-museum\nnpm ci\nnpm start -- --open --allow "/path/to/your/code"'}
         </code>
       </pre>
     </div>
