@@ -55,10 +55,14 @@ test('the visitor walks to a hall without jumps', async ({ page }) => {
       attributeFilter: ['data-camera'],
     });
   });
-  await app.goToHall('docs');
-  const cameras = await page.evaluate(() => (window as unknown as { cameras: string[] }).cameras);
+  await app.panel.getByRole('button', { name: /^docs/ }).click();
+  // The arrival is covered by a unit test; drawing the whole walk takes minutes
+  // without a graphics card.
+  const read = (): Promise<string[]> =>
+    page.evaluate(() => (window as unknown as { cameras: string[] }).cameras);
+  await expect.poll(async () => (await read()).length, { timeout: 90_000 }).toBeGreaterThan(12);
+  const cameras = await read();
   const points = cameras.map((camera) => camera.split(',').map(Number));
-  expect(points.length).toBeGreaterThan(10);
   points.slice(1).forEach(([x = 0, z = 0], i) => {
     expect(Math.hypot(x - (points[i]?.[0] ?? 0), z - (points[i]?.[1] ?? 0))).toBeLessThan(1.5);
   });
