@@ -1,0 +1,1001 @@
+{
+ "schemaVersion": 1,
+ "name": "ocean-research-platform",
+ "source": {
+  "kind": "demo",
+  "location": "Bundled sample repository"
+ },
+ "branch": "main",
+ "branches": [
+  "main"
+ ],
+ "commits": [
+  {
+   "id": "0bb331ecd94dea32571bda187643e5aadecd309f",
+   "parents": [],
+   "subject": "Start the Ocean Research Platform",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-03-17T09:30:00Z",
+   "committedAt": "2023-03-17T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": ".gitignore",
+     "additions": 75,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "LICENSE",
+     "additions": 104,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "README.md",
+     "additions": 36,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "package.json",
+     "additions": 47,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "427d66c9bd84ea3f7f2933a9543035766e5ef82f",
+   "parents": [
+    "0bb331ecd94dea32571bda187643e5aadecd309f"
+   ],
+   "subject": "Add buoy reader and shared units",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-03-28T09:30:00Z",
+   "committedAt": "2023-03-28T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "package.json",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "src/buoy.ts",
+     "additions": 112,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/index.ts",
+     "additions": 49,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/units.ts",
+     "additions": 104,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "219d7e9573d51d028aa127ab1867243bc36c7f48",
+   "parents": [
+    "427d66c9bd84ea3f7f2933a9543035766e5ef82f"
+   ],
+   "subject": "Store depth and temperature profiles",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-04-08T09:30:00Z",
+   "committedAt": "2023-04-08T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "src/buoy.ts",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "modify",
+     "path": "src/index.ts",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "src/profile.ts",
+     "additions": 56,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/storage.ts",
+     "additions": 92,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "b5da3d2e546f06361848b19286b201f3e45e5f96",
+   "parents": [
+    "219d7e9573d51d028aa127ab1867243bc36c7f48"
+   ],
+   "subject": "Fix salinity conversion near freezing point",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-04-19T09:30:00Z",
+   "committedAt": "2023-04-19T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "src/units.ts",
+     "additions": 4,
+     "deletions": 4
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "4d51a6f4897d72a3aa948f582b2fa6b575c7cb1b",
+   "parents": [
+    "b5da3d2e546f06361848b19286b201f3e45e5f96"
+   ],
+   "subject": "Introduce the HTTP API module",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-04-30T09:30:00Z",
+   "committedAt": "2023-04-30T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "README.md",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "api/openapi.yaml",
+     "additions": 49,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "api/routes/health.py",
+     "additions": 54,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "api/routes/profiles.py",
+     "additions": 94,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "api/routes/stations.py",
+     "additions": 31,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "api/schema.py",
+     "additions": 50,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "api/server.py",
+     "additions": 58,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "package.json",
+     "additions": 8,
+     "deletions": 8
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "bde756cce8707339b85ac88c887af08d33abb95e",
+   "parents": [
+    "4d51a6f4897d72a3aa948f582b2fa6b575c7cb1b"
+   ],
+   "subject": "Add tests for units, profiles and API routes",
+   "authorName": "Tide Sample",
+   "authoredAt": "2023-05-11T09:30:00Z",
+   "committedAt": "2023-05-11T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "package.json",
+     "additions": 12,
+     "deletions": 12
+    },
+    {
+     "kind": "modify",
+     "path": "src/profile.ts",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "tests/profile.test.ts",
+     "additions": 77,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "tests/storage.test.ts",
+     "additions": 29,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "tests/test_profiles.py",
+     "additions": 67,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "tests/test_stations.py",
+     "additions": 94,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "tests/units.test.ts",
+     "additions": 43,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "e77ce35ac22e8f1e6159a4042db926308742bd44",
+   "parents": [
+    "bde756cce8707339b85ac88c887af08d33abb95e"
+   ],
+   "subject": "Validate station identifiers",
+   "authorName": "Tide Sample",
+   "authoredAt": "2023-05-22T09:30:00Z",
+   "committedAt": "2023-05-22T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "api/routes/stations.py",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "modify",
+     "path": "api/schema.py",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "modify",
+     "path": "tests/test_stations.py",
+     "additions": 4,
+     "deletions": 4
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "8852062fccece93788370616d82edf50ab11dc88",
+   "parents": [
+    "e77ce35ac22e8f1e6159a4042db926308742bd44"
+   ],
+   "subject": "Retry interrupted buoy downloads",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-06-24T09:30:00Z",
+   "committedAt": "2023-06-24T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "src/buoy.ts",
+     "additions": 8,
+     "deletions": 8
+    },
+    {
+     "kind": "modify",
+     "path": "src/storage.ts",
+     "additions": 4,
+     "deletions": 4
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "76813807e54abf56a9ca811f2573906be46138f4",
+   "parents": [
+    "8852062fccece93788370616d82edf50ab11dc88",
+    "b53b159c8b9045436b35101df84b659ffcd59e63"
+   ],
+   "subject": "Merge branch 'feature/depth-map'",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-07-05T09:30:00Z",
+   "committedAt": "2023-07-05T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": "visualization/depthMap.ts",
+     "additions": 30,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/palette.ts",
+     "additions": 108,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/shaders/seafloor.glsl",
+     "additions": 42,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/shaders/water.glsl",
+     "additions": 28,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/viewport.css",
+     "additions": 39,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "28d94539085f1cc147b592b1ce708520817a4e8e",
+   "parents": [
+    "76813807e54abf56a9ca811f2573906be46138f4"
+   ],
+   "subject": "Add sample imagery and brand assets",
+   "authorName": "Tide Sample",
+   "authoredAt": "2023-07-16T09:30:00Z",
+   "committedAt": "2023-07-16T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "README.md",
+     "additions": 5,
+     "deletions": 5
+    },
+    {
+     "kind": "add",
+     "path": "assets/coral-survey.png",
+     "additions": 66,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "assets/kelp-forest.jpg",
+     "additions": 114,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "assets/logo.svg",
+     "additions": 40,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "assets/station-map.png",
+     "additions": 111,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "504f15b8cb20ca8065233a91364550f9520e3461",
+   "parents": [
+    "28d94539085f1cc147b592b1ce708520817a4e8e"
+   ],
+   "subject": "Prototype current forecasting",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-07-27T09:30:00Z",
+   "committedAt": "2023-07-27T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": "src/forecast.ts",
+     "additions": 62,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "src/index.ts",
+     "additions": 8,
+     "deletions": 8
+    },
+    {
+     "kind": "add",
+     "path": "src/legacyForecast.ts",
+     "additions": 87,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "src/profile.ts",
+     "additions": 8,
+     "deletions": 8
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "30a513e21bff913e07b35d110143bdb95cb2d804",
+   "parents": [
+    "504f15b8cb20ca8065233a91364550f9520e3461"
+   ],
+   "subject": "Refactor source tree into core, sensors and analysis",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-08-07T09:30:00Z",
+   "committedAt": "2023-08-07T09:30:00Z",
+   "changes": [
+    {
+     "kind": "rename",
+     "path": "src/analysis/forecast.ts",
+     "previousPath": "src/forecast.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "rename",
+     "path": "src/analysis/profile.ts",
+     "previousPath": "src/profile.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/analysis/smoothing.ts",
+     "additions": 78,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/core/config.ts",
+     "additions": 83,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/core/errors.ts",
+     "additions": 50,
+     "deletions": 0
+    },
+    {
+     "kind": "rename",
+     "path": "src/core/storage.ts",
+     "previousPath": "src/storage.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "rename",
+     "path": "src/core/units.ts",
+     "previousPath": "src/units.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "src/index.ts",
+     "additions": 12,
+     "deletions": 12
+    },
+    {
+     "kind": "delete",
+     "path": "src/legacyForecast.ts",
+     "additions": 0,
+     "deletions": 87
+    },
+    {
+     "kind": "rename",
+     "path": "src/sensors/buoy.ts",
+     "previousPath": "src/buoy.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/sensors/glider.ts",
+     "additions": 28,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "src/sensors/registry.ts",
+     "additions": 108,
+     "deletions": 0
+    },
+    {
+     "kind": "rename",
+     "path": "tests/analysis/profile.test.ts",
+     "previousPath": "tests/profile.test.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "rename",
+     "path": "tests/core/storage.test.ts",
+     "previousPath": "tests/storage.test.ts",
+     "additions": 0,
+     "deletions": 0
+    },
+    {
+     "kind": "rename",
+     "path": "tests/core/units.test.ts",
+     "previousPath": "tests/units.test.ts",
+     "additions": 0,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "89611a44a0ca4fbf108a9ada3d86b2198e6d7e88",
+   "parents": [
+    "30a513e21bff913e07b35d110143bdb95cb2d804"
+   ],
+   "subject": "Cover glider parsing",
+   "authorName": "Tide Sample",
+   "authoredAt": "2023-08-18T09:30:00Z",
+   "committedAt": "2023-08-18T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "src/sensors/glider.ts",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "tests/sensors/glider.test.ts",
+     "additions": 29,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "tests/sensors/registry.test.ts",
+     "additions": 91,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "b0fe5c6463266565101d0a8f3df3db39e188fc6e",
+   "parents": [
+    "89611a44a0ca4fbf108a9ada3d86b2198e6d7e88"
+   ],
+   "subject": "Write the documentation guide",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-08-29T09:30:00Z",
+   "committedAt": "2023-08-29T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "README.md",
+     "additions": 5,
+     "deletions": 5
+    },
+    {
+     "kind": "add",
+     "path": "docs/architecture.md",
+     "additions": 63,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "docs/data-model.md",
+     "additions": 32,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "docs/field-manual.md",
+     "additions": 107,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "docs/getting-started.md",
+     "additions": 72,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "docs/glossary.md",
+     "additions": 54,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "747fdd02b7c1d92d54c60b6a23468236e0a5660b",
+   "parents": [
+    "b0fe5c6463266565101d0a8f3df3db39e188fc6e"
+   ],
+   "subject": "Document every API endpoint",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-09-09T09:30:00Z",
+   "committedAt": "2023-09-09T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "api/openapi.yaml",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "docs/api/errors.md",
+     "additions": 66,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "docs/api/profiles.md",
+     "additions": 91,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "docs/api/stations.md",
+     "additions": 28,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "docs/architecture.md",
+     "additions": 4,
+     "deletions": 4
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "89143d9a7ccebf1ff6bf090e86982d74d7171362",
+   "parents": [
+    "747fdd02b7c1d92d54c60b6a23468236e0a5660b"
+   ],
+   "subject": "Tune forecast smoothing window",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-09-20T09:30:00Z",
+   "committedAt": "2023-09-20T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "src/analysis/forecast.ts",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "modify",
+     "path": "src/analysis/smoothing.ts",
+     "additions": 4,
+     "deletions": 4
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "4b56b036ffc0d6289f6dceba8df4aab713bac6cd",
+   "parents": [
+    "89143d9a7ccebf1ff6bf090e86982d74d7171362"
+   ],
+   "subject": "Cache station lookups",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-11-03T09:30:00Z",
+   "committedAt": "2023-11-03T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": "api/cache.py",
+     "additions": 97,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "api/routes/stations.py",
+     "additions": 8,
+     "deletions": 8
+    },
+    {
+     "kind": "modify",
+     "path": "api/server.py",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "tests/test_cache.py",
+     "additions": 33,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "798a5f7ed450405111e8000ba1728c4a11d8b08d",
+   "parents": [
+    "4b56b036ffc0d6289f6dceba8df4aab713bac6cd",
+    "df05419a70ee94ad682ce6c7b1e3d0206d969b02"
+   ],
+   "subject": "Merge branch 'feature/current-globe'",
+   "authorName": "Tide Sample",
+   "authoredAt": "2023-11-14T09:30:00Z",
+   "committedAt": "2023-11-14T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": "tests/visualization/camera.test.ts",
+     "additions": 108,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "tests/visualization/palette.test.ts",
+     "additions": 42,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/globe/camera.ts",
+     "additions": 90,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/globe/globe.css",
+     "additions": 52,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/globe/globe.ts",
+     "additions": 44,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/globe/particles.ts",
+     "additions": 28,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "visualization/palette.ts",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "add",
+     "path": "visualization/shaders/atmosphere.glsl",
+     "additions": 41,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/shaders/currents.glsl",
+     "additions": 39,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "1d44bff0c6a994308ff5218a90873653706e6ab0",
+   "parents": [
+    "798a5f7ed450405111e8000ba1728c4a11d8b08d"
+   ],
+   "subject": "Replace the flat depth map with the globe",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-11-25T09:30:00Z",
+   "committedAt": "2023-11-25T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "README.md",
+     "additions": 5,
+     "deletions": 5
+    },
+    {
+     "kind": "modify",
+     "path": "docs/architecture.md",
+     "additions": 8,
+     "deletions": 8
+    },
+    {
+     "kind": "delete",
+     "path": "visualization/depthMap.ts",
+     "additions": 0,
+     "deletions": 30
+    },
+    {
+     "kind": "modify",
+     "path": "visualization/globe/globe.ts",
+     "additions": 8,
+     "deletions": 8
+    },
+    {
+     "kind": "delete",
+     "path": "visualization/viewport.css",
+     "additions": 0,
+     "deletions": 39
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "214b1ea5c99d7e10fcbfccb5a58dfee7b247269b",
+   "parents": [
+    "1d44bff0c6a994308ff5218a90873653706e6ab0"
+   ],
+   "subject": "Add salinity and oxygen charts",
+   "authorName": "Tide Sample",
+   "authoredAt": "2023-12-06T09:30:00Z",
+   "committedAt": "2023-12-06T09:30:00Z",
+   "changes": [
+    {
+     "kind": "modify",
+     "path": "src/index.ts",
+     "additions": 16,
+     "deletions": 16
+    },
+    {
+     "kind": "add",
+     "path": "visualization/charts/axis.ts",
+     "additions": 58,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/charts/charts.css",
+     "additions": 46,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/charts/oxygen.ts",
+     "additions": 91,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "visualization/charts/salinity.ts",
+     "additions": 102,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "visualization/palette.ts",
+     "additions": 8,
+     "deletions": 8
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "fa7b1e09e263dce25af8e5d60d93db43f62a8404",
+   "parents": [
+    "214b1ea5c99d7e10fcbfccb5a58dfee7b247269b"
+   ],
+   "subject": "Publish expedition gallery images",
+   "authorName": "Reef Example",
+   "authoredAt": "2023-12-17T09:30:00Z",
+   "committedAt": "2023-12-17T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": "assets/deep-glider.png",
+     "additions": 30,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "assets/plankton-bloom.jpg",
+     "additions": 45,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "assets/research-vessel.png",
+     "additions": 32,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "docs/field-manual.md",
+     "additions": 4,
+     "deletions": 4
+    }
+   ],
+   "detail": "complete"
+  },
+  {
+   "id": "de51d5b62f32064263225b26f78622f99ee05690",
+   "parents": [
+    "fa7b1e09e263dce25af8e5d60d93db43f62a8404"
+   ],
+   "subject": "Prepare the first stable release",
+   "authorName": "Marina Demo",
+   "authoredAt": "2023-12-28T09:30:00Z",
+   "committedAt": "2023-12-28T09:30:00Z",
+   "changes": [
+    {
+     "kind": "add",
+     "path": "CHANGELOG.md",
+     "additions": 72,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "CONTRIBUTING.md",
+     "additions": 40,
+     "deletions": 0
+    },
+    {
+     "kind": "add",
+     "path": "Dockerfile",
+     "additions": 107,
+     "deletions": 0
+    },
+    {
+     "kind": "modify",
+     "path": "README.md",
+     "additions": 5,
+     "deletions": 5
+    },
+    {
+     "kind": "modify",
+     "path": "api/server.py",
+     "additions": 8,
+     "deletions": 8
+    },
+    {
+     "kind": "modify",
+     "path": "docs/getting-started.md",
+     "additions": 4,
+     "deletions": 4
+    },
+    {
+     "kind": "modify",
+     "path": "package.json",
+     "additions": 16,
+     "deletions": 16
+    },
+    {
+     "kind": "add",
+     "path": "tsconfig.json",
+     "additions": 42,
+     "deletions": 0
+    }
+   ],
+   "detail": "complete"
+  }
+ ],
+ "baseline": null,
+ "hasOlderCommits": false,
+ "limitations": [],
+ "provenance": [
+  {
+   "data": "Commits, merges and file changes",
+   "origin": "Fictional project recorded in a real Git repository and bundled with the app"
+  }
+ ]
+}
