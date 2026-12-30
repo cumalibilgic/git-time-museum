@@ -1,0 +1,16 @@
+{
+  "name": "@git-time-museum/backend",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@git-time-museum/shared=../shared/src/index.ts --outfile=dist/main.js"
+  },
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@git-time-museum/shared": "^0.1.0",
+    "fastify": "^5.12.10"
+  }
+}
