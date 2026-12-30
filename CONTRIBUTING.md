@@ -26,7 +26,8 @@ npm run test:e2e
 
 `npm run check` runs the type check, the linter, all unit and integration tests
 and the production build. Set `PLAYWRIGHT_CHANNEL=chrome` to use an installed
-Chrome instead of downloading Chromium.
+Chrome instead of downloading Chromium. `E2E_BROWSER=firefox` or `webkit` runs
+the same tests in another engine; CI does this for every pull request.
 
 ## Rules that keep the museum honest
 

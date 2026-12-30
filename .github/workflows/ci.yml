@@ -32,10 +32,11 @@ jobs:
       - run: npm run check
 
   e2e:
-    # Runners have no graphics card, so the slow tests share three machines.
+    # Runners have no graphics card, so the slow tests share machines.
     strategy:
       fail-fast: false
       matrix:
+        browser: [chromium, firefox, webkit]
         shard: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -48,14 +49,15 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
       - run: npm run test:e2e -- --shard=${{ matrix.shard }}/3
         env:
+          E2E_BROWSER: ${{ matrix.browser }}
           E2E_SOFTWARE_GL: '1'
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.shard }}
           path: |
             playwright-report
             test-results

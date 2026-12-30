@@ -49,8 +49,10 @@ export class MuseumApp {
       const image = new Image();
       image.src = `data:image/png;base64,${source}`;
       await image.decode();
-      const surface = new OffscreenCanvas(160, 100);
-      const context = surface.getContext('2d') as OffscreenCanvasRenderingContext2D;
+      const surface = document.createElement('canvas');
+      surface.width = 160;
+      surface.height = 100;
+      const context = surface.getContext('2d') as CanvasRenderingContext2D;
       context.drawImage(image, 0, 0, 160, 100);
       const { data } = context.getImageData(0, 0, 160, 100);
       const colours = new Set<number>();

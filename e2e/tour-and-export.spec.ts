@@ -54,18 +54,29 @@ test('private names stay out of the interface and the file name', async ({ page 
   await expect(app.museum).not.toContainText('Prepare the first stable release');
 });
 
-test('a short tour is recorded as WebM', async ({ page }) => {
+test('a short tour is recorded as a video', async ({ page }) => {
   test.setTimeout(120_000);
   const app = new MuseumApp(page);
   await app.openDemo();
   await page.getByRole('button', { name: 'Share' }).click();
+  const record = page.getByRole('button', { name: /Record 15 s Tour/ });
+  if (await page.evaluate(() => typeof MediaRecorder === 'undefined')) {
+    // WebKit for Windows and Linux can lack the recorder that Safari has.
+    await expect(record).toBeDisabled();
+    await expect(page.getByRole('dialog')).toContainText('This browser cannot record video');
+    return;
+  }
   const [download] = await Promise.all([
     page.waitForEvent('download', { timeout: 90_000 }),
-    page.getByRole('button', { name: /Record 15 s Tour/ }).click(),
+    record.click(),
   ]);
-  expect(download.suggestedFilename()).toBe('ocean-research-platform-tour.webm');
+  expect(download.suggestedFilename()).toMatch(/^ocean-research-platform-tour\.(webm|mp4)$/);
   const file = await readFile(await download.path());
-  expect(file.subarray(0, 4).toString('hex')).toBe('1a45dfa3');
+  if (download.suggestedFilename().endsWith('.webm')) {
+    expect(file.subarray(0, 4).toString('hex')).toBe('1a45dfa3');
+  } else {
+    expect(file.subarray(4, 8).toString('latin1')).toBe('ftyp');
+  }
   expect(file.length).toBeGreaterThan(100_000);
   await expect(app.museum).toHaveAttribute('data-tour', 'idle');
 });
