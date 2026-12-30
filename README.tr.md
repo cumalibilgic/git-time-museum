@@ -118,7 +118,7 @@ Commit'lerin nasıl salonlara dönüştüğü [docs/architecture.md](docs/archit
 
 | Sınır | Değer |
 | --- | --- |
-| Yerel commit | Başta 1.000, **Source > Load older commits** ile en çok 10.000 |
+| Yerel commit | Başta 1.000, **Source > Load Older Commits** ile en çok 10.000 |
 | GitHub commit | Token olmadan 30, token ile 200, en çok 1.000 |
 | Bir salondaki sergi | 40; diğer dosyalar salonun arşivinde ve liste görünümündedir |
 | Salon | 160; daha derin klasörler üst klasörleriyle birleştirilir |

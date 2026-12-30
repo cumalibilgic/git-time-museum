@@ -115,7 +115,7 @@ started by hand.
 
 | Limit | Value |
 | --- | --- |
-| Local commits | 1,000 at first, up to 10,000 with **Source > Load older commits** |
+| Local commits | 1,000 at first, up to 10,000 with **Source > Load Older Commits** |
 | GitHub commits | 30 without a token, 200 with one, at most 1,000 |
 | Exhibits in one hall | 40, further files are in the hall's archive and in the list view |
 | Halls | 160, deeper folders are combined with their parent |
