@@ -243,10 +243,10 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
             </select>
           </label>
           <div className="top-bar__actions">
-            <button type="button" className="button button--quiet" disabled={!renderer} onClick={startTour}>
+            <button type="button" className="button button--quiet" aria-label="Cinematic Tour" disabled={!renderer} onClick={startTour}>
               <Icon name="film" /> <span>Cinematic Tour</span>
             </button>
-            <button type="button" className="button button--quiet" disabled={!renderer || isList} onClick={() => { setDialog('share'); }}>
+            <button type="button" className="button button--quiet" aria-label="Share" disabled={!renderer || isList} onClick={() => { setDialog('share'); }}>
               <Icon name="share" /> <span>Share</span>
             </button>
             {has3D && (
