@@ -22,7 +22,7 @@ istediğiniz commit'e geri götürür.
 - **Kendi repolarınız.** İzin verdiğiniz yerel klasörleri veya herkese açık bir
   GitHub adresini açın.
 - **Sinematik tur.** En büyük değişiklikler arasında bir kamera yolculuğu; 15
-  saniyelik WebM videosu olarak da kaydedilir. Görüntüler PNG olarak indirilir.
+  saniyelik WebM ya da MP4 videosu olarak da kaydedilir. Görüntüler PNG olarak indirilir.
 - **Erişilebilir.** Klavye, dokunmatik ekran, azaltılmış hareket ve WebGL
   olmayan tarayıcılar için eksiksiz liste görünümü.
 - **Gizli.** Bilgisayarınızda çalışır. Telemetri ve yükleme yoktur.
@@ -106,8 +106,8 @@ commit'lik kurgusal bir projedir ve internetsiz çalışır. Doğrudan açmak i�
 
 `npm run build:pages`, GitHub Pages için `frontend/dist-pages` klasöründe statik
 bir sürüm üretir. Bu sürümde demo, zaman makinesi ve tur çalışır; yerel repo ve
-GitHub açma özellikleri sunucu gerektirdiğini belirtir. **Pages** iş akışı yalnızca
-elle başlatıldığında yayımlar.
+GitHub açma özellikleri sunucu gerektirdiğini belirtir. **Pages** iş akışı, `main`
+dalında CI geçtikten sonra yayımlar.
 
 ## Mimari
 
@@ -184,7 +184,8 @@ Birim testleri zaman çizelgesini, yerleşimi, rotaları, turu ve kamerayı kaps
 Entegrasyon testleri geçici klasörlerdeki gerçek Git repolarını ve benzetilmiş bir
 GitHub API'sini okur. Uçtan uca testler production build'i masaüstü ve telefon
 boyutunda, WebGL olmadan, azaltılmış hareketle ve GitHub Pages'teki gibi bir alt
-yol altında dener.
+yol altında dener. CI bu testleri Chromium, Firefox ve Safari'nin motoru WebKit'te
+çalıştırır.
 
 ## Katkı
 

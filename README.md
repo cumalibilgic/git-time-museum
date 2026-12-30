@@ -21,7 +21,7 @@ building back to any commit.
   and removed files are marked in the room.
 - **Your repositories.** Open local folders you allow, or a public GitHub address.
 - **Cinematic Tour.** A camera journey through the largest changes, also as a
-  15 second WebM video. Pictures are saved as PNG.
+  15 second WebM or MP4 video. Pictures are saved as PNG.
 - **Works for everyone.** Keyboard, touch, reduced motion, and a complete list
   view for screen readers and browsers without WebGL.
 - **Private.** Runs on your computer. No telemetry, no uploads.
@@ -105,8 +105,8 @@ the graphics, or `&view=list` for the list view.
 
 `npm run build:pages` creates a static version in `frontend/dist-pages` for GitHub
 Pages. It contains the demo, the time machine and the tour; local and GitHub
-repositories need the server and say so. The **Pages** workflow publishes it when
-started by hand.
+repositories need the server and say so. The **Pages** workflow publishes it
+after CI has passed on `main`.
 
 ## Architecture
 
@@ -181,7 +181,8 @@ npm run test:e2e
 Unit tests cover the timeline, layout, routes, tour and camera. Integration tests
 read real Git repositories in temporary folders and a simulated GitHub API. The
 end-to-end tests use the production build on desktop and phone sizes, without
-WebGL, with reduced motion, and below a project path like on GitHub Pages.
+WebGL, with reduced motion, and below a project path like on GitHub Pages. CI runs
+them in Chromium, Firefox and WebKit, the engine of Safari.
 
 ## Contributing
 
