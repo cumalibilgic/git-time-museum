@@ -125,8 +125,18 @@ describe('museum through time', () => {
     expect(slots(1)).toEqual({ 'a/2': 1 });
     expect(slots(2)).toMatchObject({ 'a/2': 1, 'a/3': 0, 'a/4': 2 });
     expect(at(1)?.departed.map((exhibit) => exhibit.path)).toEqual(['a/1']);
+    expect(at(1)?.departed[0]?.hasMoved).toBe(false);
     expect(at(2)?.departed).toEqual([]);
     expect(at(2)?.openDepth).toBeGreaterThan(at(0)?.openDepth ?? 0);
+  });
+
+  it('does not present a moved file as removed', () => {
+    const timeline = timelineOf(adds('a/x', 'a/keep'), [
+      { kind: 'rename', previousPath: 'a/x', path: 'b/x' },
+    ]);
+    const { halls } = museumAt(createPlan(timeline), timeline.snapshot(1));
+    expect(halls.get('a')?.departed).toMatchObject([{ path: 'a/x', hasMoved: true }]);
+    expect(halls.get('b')?.exhibits[0]?.status).toBe('renamed');
   });
 
   it('opens and closes halls with their folders', () => {

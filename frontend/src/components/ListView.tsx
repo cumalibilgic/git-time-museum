@@ -84,9 +84,11 @@ function HallSection({ scene, state, selected, isCurrent, onSelect }: HallSectio
             </li>
           ))}
           {departed.map((exhibit) => (
-            <li key={exhibit.id} className="exhibit-tile exhibit-tile--departed">
+            <li key={exhibit.id} className={`exhibit-tile exhibit-tile--${exhibit.hasMoved ? 'moved' : 'departed'}`}>
               <strong>{texts.exhibit(exhibit.id, exhibit.path)}</strong>
-              <small>Left this hall with the selected commit</small>
+              <small>
+                {exhibit.hasMoved ? 'Moved to another hall by' : 'Removed by'} the selected commit
+              </small>
             </li>
           ))}
         </ul>

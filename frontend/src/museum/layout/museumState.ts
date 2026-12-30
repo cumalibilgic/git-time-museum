@@ -23,6 +23,8 @@ export interface DepartedExhibit {
   readonly id: string;
   readonly path: string;
   readonly slot: number;
+  /** The file still exists, but in another hall. */
+  readonly hasMoved: boolean;
 }
 
 export interface HallState {
@@ -30,7 +32,7 @@ export interface HallState {
   readonly exhibits: readonly Exhibit[];
   /** Files beyond the exhibit capacity. */
   readonly archived: readonly FileState[];
-  /** Files the selected commit removed from this hall. */
+  /** Files the selected commit deleted or moved to another hall. */
   readonly departed: readonly DepartedExhibit[];
   /** Depth that is built at this commit; halls grow bay by bay. */
   readonly openDepth: number;
@@ -84,7 +86,12 @@ export function museumAt(plan: MuseumPlan, snapshot: Snapshot): MuseumState {
         current.push(exhibit);
         exhibits.set(life.id, exhibit);
       } else if (span.to === index && slot !== null) {
-        departed.push({ id: life.id, path: span.path, slot });
+        departed.push({
+          id: life.id,
+          path: span.path,
+          slot,
+          hasMoved: life.spans.some((other) => other.from <= index && index < other.to),
+        });
       }
     }
     const taken = new Set(current.map((exhibit) => exhibit.slot));

@@ -51,7 +51,7 @@ interface Animated {
 export class ExhibitField extends THREE.Group {
   #animated: Animated[] = [];
   #elapsed = 0;
-  readonly #ghostMaterial: THREE.LineBasicMaterial | null = null;
+  readonly #ghostMaterials: THREE.LineBasicMaterial[] = [];
   readonly #markerMaterial: THREE.MeshBasicMaterial | null = null;
 
   constructor(
@@ -123,7 +123,7 @@ export class ExhibitField extends THREE.Group {
       ),
       ...state.departed.map((departed) => ({
         matrix: slotMatrix(hall, departed.slot),
-        status: 'departed' as const,
+        status: departed.hasMoved ? ('renamed' as const) : ('departed' as const),
       })),
     ];
     if (markers.length > 0) {
@@ -134,9 +134,12 @@ export class ExhibitField extends THREE.Group {
       });
     }
     if (state.departed.length > 0) {
-      this.#ghostMaterial = new THREE.LineBasicMaterial({ color: theme.status.departed });
+      const [deleted, moved] = [theme.status.departed, theme.status.renamed].map(
+        (color) => new THREE.LineBasicMaterial({ color }),
+      ) as [THREE.LineBasicMaterial, THREE.LineBasicMaterial];
+      this.#ghostMaterials.push(deleted, moved);
       for (const departed of state.departed) {
-        const ghost = new THREE.LineSegments(assets.decals.ghost, this.#ghostMaterial);
+        const ghost = new THREE.LineSegments(assets.decals.ghost, departed.hasMoved ? moved : deleted);
         ghost.applyMatrix4(slotMatrix(hall, departed.slot));
         this.add(ghost);
       }
@@ -156,7 +159,7 @@ export class ExhibitField extends THREE.Group {
       label(matrix, assets.models[exhibit.kind], texts.exhibit(exhibit.id, exhibit.file.path), exhibit.kind);
     }
     for (const departed of state.departed) {
-      label(slotMatrix(hall, departed.slot), assets.archive, `Removed: ${texts.exhibit(departed.id, departed.path)}`, 'other');
+      label(slotMatrix(hall, departed.slot), assets.archive, `${departed.hasMoved ? 'Moved' : 'Removed'}: ${texts.exhibit(departed.id, departed.path)}`, 'other');
     }
     if (state.archived.length > 0) {
       const matrix = new THREE.Matrix4().setPosition(-hall.width / 2 + 1.6, 0, -hall.depth);
@@ -194,7 +197,7 @@ export class ExhibitField extends THREE.Group {
     for (const child of this.children) {
       if (child instanceof THREE.InstancedMesh || child instanceof LabelSheet) child.dispose();
     }
-    this.#ghostMaterial?.dispose();
+    for (const material of this.#ghostMaterials) material.dispose();
     this.#markerMaterial?.dispose();
   }
 }

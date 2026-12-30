@@ -84,7 +84,7 @@ export class HallNode extends THREE.Group {
 
     const fieldKey = JSON.stringify([
       state.exhibits.map((e) => [e.id, e.slot, e.status, texts.exhibit(e.id, e.file.path)]),
-      state.departed.map((e) => [e.id, e.slot]),
+      state.departed.map((e) => [e.id, e.slot, e.hasMoved]),
       state.archived.length,
     ]);
     if (fieldKey !== this.#fieldKey) {
