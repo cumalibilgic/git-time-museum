@@ -1,0 +1,47 @@
+import { Dialog } from './Dialog.tsx';
+
+const SHORTCUTS: readonly (readonly [string, string])[] = [
+  ['W A S D or arrow keys', 'Walk (switches to Free Explore)'],
+  ['Shift', 'Walk faster'],
+  ['Q / E', 'Turn left or right'],
+  ['Drag', 'Look around'],
+  ['Mouse wheel', 'Step forward or back'],
+  ['Click', 'Visit an exhibit, a door or a spot on the floor'],
+  ['Space', 'Play or pause the history'],
+  [', and .', 'Previous or next commit'],
+  ['Home and End', 'First or latest commit'],
+  ['R', 'Reset camera'],
+  ['F', 'Focus the selected exhibit'],
+  ['O', 'Show the whole building'],
+  ['T', 'Start the Cinematic Tour'],
+  ['L', 'Switch between 3D and list view'],
+  ['P', 'Show or hide the side panel'],
+  ['H', 'Hide the interface'],
+  ['Esc', 'Stop the tour or bring the interface back'],
+];
+
+export function HelpDialog({ onClose }: { readonly onClose: () => void }) {
+  return (
+    <Dialog title="Controls" onClose={onClose}>
+      <dl className="shortcuts">
+        {SHORTCUTS.map(([keys, action]) => (
+          <div key={keys}>
+            <dt>{keys}</dt>
+            <dd>{action}</dd>
+          </div>
+        ))}
+      </dl>
+      <h3>Lights on the floor</h3>
+      <ul className="legend">
+        <li className="legend__added">Added by the selected commit</li>
+        <li className="legend__modified">Changed by the selected commit</li>
+        <li className="legend__renamed">Moved by the selected commit</li>
+        <li className="legend__departed">Removed by the selected commit</li>
+      </ul>
+      <p className="hint">
+        Every fin of the ring in the atrium stands for a part of the history. The lit part ends at
+        the selected commit.
+      </p>
+    </Dialog>
+  );
+}
