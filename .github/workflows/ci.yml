@@ -50,6 +50,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.browser }}
+        # Downloads take about a minute and sometimes hang.
+        timeout-minutes: 6
       # Firefox offers WebGL only where it finds a display.
       - run: xvfb-run -a npm run test:e2e -- --shard=${{ matrix.shard }}/3
         env:
