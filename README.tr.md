@@ -6,7 +6,8 @@
 
 [English](README.md)
 
-> **Canlı demo:** henüz yayımlanmadı. Aşağıdaki demo bilgisayarınızda bir dakikada çalışır.
+**[Canlı demoyu açın](https://cumalibilgic.github.io/git-time-museum/)**. Hazır örneği gösterir; kendi
+repolarınızı gezmek için müzeyi bilgisayarınızda çalıştırın.
 
 ![Demonun ilk commit'inden tamamlanmış binaya uzanan tur](docs/images/tour.webp)
 

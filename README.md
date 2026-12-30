@@ -6,7 +6,8 @@
 
 [Türkçe](README.tr.md)
 
-> **Live demo:** not published yet. The demo below runs on your computer in a minute.
+**[Open the live demo](https://cumalibilgic.github.io/git-time-museum/)**. It shows the bundled example; run
+the museum on your computer to explore your own repositories.
 
 ![A tour from the first commit of the demo to the finished building](docs/images/tour.webp)
 

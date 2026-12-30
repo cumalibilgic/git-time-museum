@@ -5,7 +5,7 @@
   "description": "Explore your repository's history as a living 3D museum.",
   "license": "MIT",
   "author": "Cumali Bilgiç",
-  "homepage": "https://github.com/cumalibilgic/git-time-museum#readme",
+  "homepage": "https://cumalibilgic.github.io/git-time-museum/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/cumalibilgic/git-time-museum.git"
