@@ -6,8 +6,6 @@ export interface Config {
   readonly allowedDirectories: readonly string[];
   readonly startupRepository: string | null;
   readonly githubToken: string | null;
-  /** Extra browser origin, used by the Vite development server only. */
-  readonly devOrigin: string | null;
   readonly help: boolean;
 }
 
@@ -62,7 +60,6 @@ export function loadConfig(argv: readonly string[], env: NodeJS.ProcessEnv): Con
     ],
     startupRepository: values.repo ?? null,
     githubToken: env['GITHUB_TOKEN']?.trim() || null,
-    devOrigin: env['GTM_DEV_ORIGIN'] ?? null,
     help: values.help,
   };
 }

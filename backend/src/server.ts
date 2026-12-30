@@ -25,7 +25,7 @@ export async function createServer(options: ServerOptions): Promise<FastifyInsta
   const policy = await DirectoryPolicy.create(config.allowedDirectories);
   const app = Fastify({ logger: false, bodyLimit: 16 * 1024 });
 
-  registerRequestGuard(app, config.devOrigin);
+  registerRequestGuard(app);
 
   app.setErrorHandler<FastifyError | AppError>((error, _request, reply) => {
     let body: ApiErrorBody;
