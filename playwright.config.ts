@@ -23,7 +23,14 @@ const chromiumProjects: Projects = [
 const otherBrowser: Projects[number] = {
   name: browser,
   testIgnore: 'mobile.spec.ts',
-  use: { browserName: browser, viewport },
+  use: {
+    browserName: browser,
+    viewport,
+    // Firefox turns WebGL 2 off on machines without a graphics card.
+    ...(browser === 'firefox'
+      ? { launchOptions: { firefoxUserPrefs: { 'webgl.force-enabled': true, 'gfx.blocklist.all': -1 } } }
+      : {}),
+  },
 };
 
 export default defineConfig({
