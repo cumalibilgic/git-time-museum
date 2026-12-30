@@ -9,6 +9,8 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: mode === 'pages' ? 'dist-pages' : 'dist',
     emptyOutDir: true,
+    // The content security policy of the server does not allow inlined fonts.
+    assetsInlineLimit: 0,
     // Three.js is one lazily loaded chunk of about this size.
     chunkSizeWarningLimit: 900,
   },
