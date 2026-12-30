@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security problem
+    url: https://github.com/cumalibilgic/git-time-museum/security/policy
+    about: Please do not report security problems in a public issue.

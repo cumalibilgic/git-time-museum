@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see instead? Screenshots help.
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Which museum was open?
+      options: [Demo, Local repository, GitHub repository, None]
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: Windows 11, Chrome 159, Node.js 24, graphics quality High
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of the terminal or browser console
+      description: Remove names and paths that you do not want to publish.
+      render: text

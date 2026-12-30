@@ -1,0 +1,16 @@
+name: Idea
+description: Suggest an improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation first, then your idea.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Which Git or GitHub data would it show?
+      description: Everything visible in the museum has to come from real repository data.
