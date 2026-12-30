@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => ({
     host: '127.0.0.1',
     port: 5173,
     strictPort: true,
-    proxy: { '/api': 'http://127.0.0.1:4310' },
+    // The server compares Host and Origin, so the proxy must not rewrite Host.
+    proxy: { '/api': { target: 'http://127.0.0.1:4310', changeOrigin: false } },
   },
 }));
