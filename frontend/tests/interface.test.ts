@@ -1,9 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { add, commit, history } from '../../shared/tests/fixtures.ts';
 import { readLaunchOptions } from '../src/app/launchOptions.ts';
 import { describeVisit, readVisit, type Visit } from '../src/app/navigation.ts';
 import { createModel, createScene } from '../src/data/museumModel.ts';
 import { safeFileName } from '../src/museum/export/download.ts';
+import { findVideoFormat } from '../src/museum/export/recorder.ts';
 import { createConcrete, createStoneFloor } from '../src/museum/materials/surfaceTextures.ts';
 import { tileableNoise } from '../src/museum/materials/noise.ts';
 import { fitText } from '../src/museum/text.ts';
@@ -103,6 +104,30 @@ describe('export helpers', () => {
     const label = fitText(context, 'a-very-long-component-name.test.tsx', 20);
     expect(label).toHaveLength(20);
     expect(label).toMatch(/^a-very.*….*\.tsx$/);
+  });
+});
+
+describe('video format', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+  const recording = (...types: string[]): void => {
+    vi.stubGlobal('MediaRecorder', { isTypeSupported: (type: string) => types.includes(type) });
+    vi.stubGlobal('HTMLCanvasElement', { prototype: { captureStream: () => undefined } });
+  };
+
+  it('prefers WebM and falls back to MP4', () => {
+    recording('video/mp4', 'video/webm');
+    expect(findVideoFormat()?.extension).toBe('webm');
+    recording('video/mp4');
+    expect(findVideoFormat()).toEqual({ mimeType: 'video/mp4', extension: 'mp4' });
+  });
+
+  it('reports browsers that cannot record', () => {
+    recording();
+    expect(findVideoFormat()).toBeNull();
+    vi.unstubAllGlobals();
+    expect(findVideoFormat()).toBeNull();
   });
 });
 

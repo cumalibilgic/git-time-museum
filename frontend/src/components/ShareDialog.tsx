@@ -140,11 +140,11 @@ export function ShareDialog({
             Download PNG
           </button>
           <button type="button" className="button" disabled={!videoFormat} onClick={onRecord}>
-            Record 15 s Tour (WebM)
+            Record 15 s Tour{videoFormat && ` (${videoFormat.extension === 'mp4' ? 'MP4' : 'WebM'})`}
           </button>
           {!videoFormat && (
             <p className="hint">
-              This browser cannot record WebM video. Download a PNG picture instead.
+              This browser cannot record video. Download a PNG picture instead.
             </p>
           )}
           <p className="hint" role="status">

@@ -1,24 +1,36 @@
 const FRAME_RATE = 30;
-const FORMATS = ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 
-/** The first WebM format this browser can record, or null. */
-export function findVideoFormat(): string | null {
-  if (typeof MediaRecorder === 'undefined') return null;
-  if (typeof HTMLCanvasElement.prototype.captureStream !== 'function') return null;
-  return FORMATS.find((format) => MediaRecorder.isTypeSupported(format)) ?? null;
+export interface VideoFormat {
+  readonly mimeType: string;
+  readonly extension: 'webm' | 'mp4';
 }
 
-/** Records a canvas into a WebM file. The data never leaves the browser. */
+// Older versions of Safari record MP4 only.
+const FORMATS: readonly VideoFormat[] = [
+  { mimeType: 'video/webm;codecs=vp9', extension: 'webm' },
+  { mimeType: 'video/webm;codecs=vp8', extension: 'webm' },
+  { mimeType: 'video/webm', extension: 'webm' },
+  { mimeType: 'video/mp4', extension: 'mp4' },
+];
+
+/** The first format this browser can record, or null. */
+export function findVideoFormat(): VideoFormat | null {
+  if (typeof MediaRecorder === 'undefined') return null;
+  if (typeof HTMLCanvasElement.prototype.captureStream !== 'function') return null;
+  return FORMATS.find(({ mimeType }) => MediaRecorder.isTypeSupported(mimeType)) ?? null;
+}
+
+/** Records a canvas into a video file. The data never leaves the browser. */
 export class CanvasRecorder {
   readonly #recorder: MediaRecorder;
   readonly #stream: MediaStream;
   readonly #chunks: Blob[] = [];
   readonly #result: Promise<Blob>;
 
-  constructor(canvas: HTMLCanvasElement, format: string) {
+  constructor(canvas: HTMLCanvasElement, format: VideoFormat) {
     this.#stream = canvas.captureStream(FRAME_RATE);
     this.#recorder = new MediaRecorder(this.#stream, {
-      mimeType: format,
+      mimeType: format.mimeType,
       videoBitsPerSecond: 10_000_000,
     });
     this.#result = new Promise((resolve, reject) => {
@@ -29,7 +41,7 @@ export class CanvasRecorder {
         reject(new Error('The browser stopped the recording.'));
       };
       this.#recorder.onstop = () => {
-        const blob = new Blob(this.#chunks, { type: 'video/webm' });
+        const blob = new Blob(this.#chunks, { type: `video/${format.extension}` });
         if (blob.size > 0) resolve(blob);
         else reject(new Error('The browser produced an empty recording.'));
       };

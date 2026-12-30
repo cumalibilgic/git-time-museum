@@ -140,7 +140,7 @@ export function useTour({ model, renderer, reducedMotion, privateNames, onCommit
             .finish()
             .then((blob) => {
               const base = privateNames ? 'museum' : safeFileName(model.history.name);
-              downloadBlob(blob, `${base}-tour.webm`);
+              downloadBlob(blob, `${base}-tour.${format.extension}`);
             })
             .catch(setRecordingError)
             .finally(release);
