@@ -4,7 +4,6 @@ import type { QualityLevel } from '../museum/quality.ts';
 export interface LaunchOptions {
   readonly quality: QualityLevel | null;
   readonly listView: boolean;
-  readonly openDemo: boolean;
 }
 
 export function readLaunchOptions(search: string): LaunchOptions {
@@ -13,6 +12,5 @@ export function readLaunchOptions(search: string): LaunchOptions {
   return {
     quality: quality === 'low' || quality === 'medium' || quality === 'high' ? quality : null,
     listView: parameters.get('view') === 'list',
-    openDemo: parameters.has('demo'),
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { add, commit, history } from '../../shared/tests/fixtures.ts';
 import { readLaunchOptions } from '../src/app/launchOptions.ts';
+import { describeVisit, readVisit, type Visit } from '../src/app/navigation.ts';
 import { createModel, createScene } from '../src/data/museumModel.ts';
 import { safeFileName } from '../src/museum/export/download.ts';
 import { createConcrete, createStoneFloor } from '../src/museum/materials/surfaceTextures.ts';
@@ -43,8 +44,37 @@ describe('timeline helpers', () => {
 
 describe('launch options', () => {
   it('reads known values and ignores everything else', () => {
-    expect(readLaunchOptions('?demo&quality=low&view=list')).toEqual({ quality: 'low', listView: true, openDemo: true });
-    expect(readLaunchOptions('?quality=ultra&view=x')).toEqual({ quality: null, listView: false, openDemo: false });
+    expect(readLaunchOptions('?quality=low&view=list')).toEqual({ quality: 'low', listView: true });
+    expect(readLaunchOptions('?quality=ultra&view=x')).toEqual({ quality: null, listView: false });
+  });
+});
+
+describe('navigation', () => {
+  const restore = (visit: Visit): Visit | null => {
+    const { search, state } = describeVisit(visit, '?quality=low');
+    return readVisit(search, state);
+  };
+
+  it('restores every kind of museum after a reload', () => {
+    const visits: Visit[] = [
+      { source: { kind: 'demo' }, options: {} },
+      { source: { kind: 'github', url: 'https://github.com/owner/name' }, options: { branch: 'next' } },
+      { source: { kind: 'local', path: '/home/me/code' }, options: { maxCommits: 2000 } },
+    ];
+    for (const visit of visits) expect(restore(visit)).toEqual(visit);
+  });
+
+  it('keeps settings and never writes a local path into the address', () => {
+    const visit: Visit = { source: { kind: 'local', path: '/home/me/secret' }, options: {} };
+    expect(describeVisit(visit, '?demo=&quality=low').search).toBe('?local&quality=low');
+    expect(describeVisit(null, '?github=a/b&quality=low').search).toBe('?quality=low');
+    expect(describeVisit(null, '?demo').search).toBe('');
+  });
+
+  it('ignores addresses that do not name a museum', () => {
+    for (const search of ['', '?local', '?github=', '?github=a/b/c', '?github=../x', '?github=//evil.example']) {
+      expect(readVisit(search, null)).toBeNull();
+    }
   });
 });
 

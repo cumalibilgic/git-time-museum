@@ -25,6 +25,25 @@ test('a repository outside the allowed folders is refused', async ({ page }) => 
   await expect(page.getByRole('heading', { name: 'Git Time Museum' })).toBeVisible();
 });
 
+test('reload and back keep the museum', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await page.goto('/?quality=low');
+  await page.getByRole('button', { name: 'Open Local Repository' }).click();
+  await page.getByRole('button', { name: /lighthouse/ }).click();
+  await app.ready();
+  expect(page.url()).not.toContain('lighthouse');
+
+  await page.reload();
+  await app.ready();
+  await expect(app.museum).toContainText('Move the lamp');
+
+  await page.goBack();
+  await expect(page.getByRole('button', { name: 'Explore Demo Museum' })).toBeVisible();
+  await page.goForward();
+  await app.ready();
+  await expect(app.museum).toContainText('Move the lamp');
+});
+
 // The GitHub API itself is covered by backend tests; no test uses the network.
 test('a GitHub repository opens from its address', async ({ page }) => {
   const demo = JSON.parse(
@@ -45,11 +64,12 @@ test('a GitHub repository opens from its address', async ({ page }) => {
   await page.getByRole('button', { name: 'Explore Repository' }).click();
   await expect(page.getByRole('alert')).toContainText('https://github.com/owner/repository');
 
-  await address.fill('https://github.com/example/tides');
+  await address.fill('github.com/example/tides/tree/main');
   await page.getByRole('button', { name: 'Explore Repository' }).click();
   await app.ready();
   expect(requested).toMatchObject({ url: 'https://github.com/example/tides' });
   await expect(app.museum).toContainText('example/tides');
+  expect(page.url()).toContain('github=example/tides');
 });
 
 test('a GitHub rate limit is explained', async ({ page }) => {

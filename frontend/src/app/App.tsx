@@ -5,17 +5,13 @@ import { Landing } from '../components/Landing.tsx';
 import { LoadingScreen } from '../components/LoadingScreen.tsx';
 import { OpenGitHubDialog } from '../components/OpenGitHubDialog.tsx';
 import { OpenLocalDialog } from '../components/OpenLocalDialog.tsx';
-import { openDemo, openGitHub, openLocal, type OpenOptions } from '../data/api.ts';
+import { isStaticBuild, openDemo, openGitHub, openLocal, type OpenOptions } from '../data/api.ts';
 import { createModel, type MuseumModel } from '../data/museumModel.ts';
 import { useMuseumStage } from '../hooks/useMuseumStage.ts';
 import { MuseumPage } from './MuseumPage.tsx';
 import { readLaunchOptions } from './launchOptions.ts';
+import { describeVisit, readVisit, type Source, type Visit } from './navigation.ts';
 import { useLandingScene } from './useLandingScene.ts';
-
-type Source =
-  | { readonly kind: 'demo' }
-  | { readonly kind: 'local'; readonly path: string }
-  | { readonly kind: 'github'; readonly url: string };
 
 type Screen =
   | { readonly kind: 'landing' }
@@ -49,6 +45,20 @@ function describe(source: Source): string {
   return source.kind === 'local' ? source.path : source.url.replace('https://github.com/', '');
 }
 
+/** Every museum has an entry in the browser history, so reload and back work. */
+function remember(visit: Visit | null): void {
+  const { search, state } = describeVisit(visit, window.location.search);
+  const url = window.location.pathname + search;
+  if (search === window.location.search) window.history.replaceState(state, '', url);
+  else window.history.pushState(state, '', url);
+}
+
+/** The static build has no server, so links to repositories lead to the start page. */
+function currentVisit(): Visit | null {
+  const visit = readVisit(window.location.search, window.history.state);
+  return isStaticBuild && visit?.source.kind !== 'demo' ? null : visit;
+}
+
 /** Lets the browser paint the loading screen before a long calculation. */
 const nextPaint = (): Promise<void> =>
   new Promise((resolve) => {
@@ -71,6 +81,7 @@ export function App() {
     request.current = controller;
     setDialog('none');
     setError(null);
+    remember({ source, options });
     const name = describe(source);
     setScreen({ kind: 'loading', name, step: STEPS[source.kind] });
     try {
@@ -87,9 +98,16 @@ export function App() {
     } catch (problem) {
       if (controller.signal.aborted) return;
       setError(problem);
+      remember(null);
       setScreen({ kind: 'landing' });
     }
   }, []);
+
+  const leave = (): void => {
+    request.current?.abort();
+    remember(null);
+    setScreen({ kind: 'landing' });
+  };
 
   // The start page shows the real demo museum behind its title.
   useEffect(() => {
@@ -105,10 +123,22 @@ export function App() {
   }, []);
   useLandingScene(stage.renderer, demoModel, screen.kind === 'landing');
 
-  const shouldOpenDemo = launch.openDemo;
   useEffect(() => {
-    if (shouldOpenDemo) void open({ kind: 'demo' });
-  }, [shouldOpenDemo, open]);
+    const follow = (): void => {
+      const visit = currentVisit();
+      if (visit) {
+        void open(visit.source, visit.options);
+        return;
+      }
+      request.current?.abort();
+      setScreen({ kind: 'landing' });
+    };
+    if (currentVisit()) follow();
+    window.addEventListener('popstate', follow);
+    return () => {
+      window.removeEventListener('popstate', follow);
+    };
+  }, [open]);
 
   const museum = screen.kind === 'museum' ? screen : null;
   return (
@@ -131,10 +161,7 @@ export function App() {
         <LoadingScreen
           name={screen.name}
           step={screen.step}
-          onCancel={() => {
-            request.current?.abort();
-            setScreen({ kind: 'landing' });
-          }}
+          onCancel={leave}
         />
       )}
       {museum && stage.status === 'checking' && (
@@ -147,7 +174,7 @@ export function App() {
           stage={stage}
           canvas={canvas}
           startInList={launch.listView}
-          onExit={() => { setScreen({ kind: 'landing' }); }}
+          onExit={leave}
           onBranch={(branch) => void open(museum.source, { ...museum.options, branch })}
           onLoadOlder={
             museum.model.history.hasOlderCommits
