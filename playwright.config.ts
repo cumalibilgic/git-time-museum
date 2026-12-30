@@ -20,6 +20,8 @@ export default defineConfig({
   use: {
     baseURL: E2E.appUrl,
     trace: 'retain-on-failure',
+    // Walks take seconds without a graphics card. Tests about motion turn it on.
+    contextOptions: { reducedMotion: 'reduce' },
     launchOptions: { args },
     ...(channel ? { channel } : {}),
   },

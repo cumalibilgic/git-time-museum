@@ -41,6 +41,26 @@ test('halls can be reached from the list and from the map', async ({ page }) => 
   await expect.poll(() => app.camera()).not.toBe(before);
 });
 
+test('the visitor walks to a hall without jumps', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  await app.canvas.evaluate((element) => {
+    const cameras: string[] = [];
+    Object.assign(window, { cameras });
+    new MutationObserver(() => cameras.push(element.getAttribute('data-camera') ?? '')).observe(element, {
+      attributeFilter: ['data-camera'],
+    });
+  });
+  await app.goToHall('assets');
+  const cameras = await page.evaluate(() => (window as unknown as { cameras: string[] }).cameras);
+  const points = cameras.map((camera) => camera.split(',').map(Number));
+  expect(points.length).toBeGreaterThan(10);
+  points.slice(1).forEach(([x = 0, z = 0], i) => {
+    expect(Math.hypot(x - (points[i]?.[0] ?? 0), z - (points[i]?.[1] ?? 0))).toBeLessThan(1.5);
+  });
+});
+
 test('exhibits can be selected in 3D and show their history', async ({ page }) => {
   const app = new MuseumApp(page);
   await app.openDemo('&view=list');

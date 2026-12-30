@@ -2,6 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { MuseumApp } from './museum.ts';
 
+test.use({ contextOptions: { reducedMotion: 'no-preference' } });
+
 test('the cinematic tour plays, pauses and ends', async ({ page }) => {
   const app = new MuseumApp(page);
   await app.openDemo();

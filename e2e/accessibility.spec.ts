@@ -32,7 +32,6 @@ test('the list view holds the same files as the 3D view', async ({ page }) => {
 });
 
 test('reduced motion replaces walks with cuts', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   const app = new MuseumApp(page);
   await app.openDemo();
   await app.canvas.evaluate((element) => {
