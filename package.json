@@ -4,6 +4,14 @@
   "private": true,
   "description": "Explore your repository's history as a living 3D museum.",
   "license": "MIT",
+  "author": "Cumali Bilgiç",
+  "homepage": "https://github.com/cumalibilgic/git-time-museum#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cumalibilgic/git-time-museum.git"
+  },
+  "bugs": "https://github.com/cumalibilgic/git-time-museum/issues",
+  "keywords": ["git", "history", "visualization", "threejs", "3d", "museum"],
   "type": "module",
   "engines": {
     "node": ">=22.12"
@@ -17,7 +25,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "npm run build -w frontend && npm run build -w backend",
     "build:pages": "npm run build:pages -w frontend",
-    "start": "node backend/dist/main.js",
+    "start": "node scripts/start.mjs",
     "demo:build": "tsx scripts/build-demo.ts",
     "typecheck": "tsc -p shared && tsc -p backend && tsc -p frontend && tsc -p tsconfig.tools.json",
     "lint": "eslint .",

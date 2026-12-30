@@ -6,16 +6,19 @@ export interface Config {
   readonly allowedDirectories: readonly string[];
   readonly startupRepository: string | null;
   readonly githubToken: string | null;
+  /** Show the museum in the default browser after the start. */
+  readonly openBrowser: boolean;
   readonly help: boolean;
 }
 
 export const USAGE = `Git Time Museum
 
-Usage: node backend/dist/main.js [options]
+Usage: npm start -- [options]
 
   --repo <path>    Allow and preselect one local Git repository
   --allow <path>   Allow every repository below a directory (repeatable)
   --port <number>  Port on 127.0.0.1 (default 4310)
+  --open           Open the museum in your browser
   --help           Show this message
 
 Environment:
@@ -45,6 +48,7 @@ export function loadConfig(argv: readonly string[], env: NodeJS.ProcessEnv): Con
       repo: { type: 'string' },
       allow: { type: 'string', multiple: true },
       port: { type: 'string' },
+      open: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
     },
   });
@@ -60,6 +64,7 @@ export function loadConfig(argv: readonly string[], env: NodeJS.ProcessEnv): Con
     ],
     startupRepository: values.repo ?? null,
     githubToken: env['GITHUB_TOKEN']?.trim() || null,
+    openBrowser: values.open,
     help: values.help,
   };
 }
