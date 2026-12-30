@@ -23,6 +23,7 @@ import { useShortcuts } from '../hooks/useShortcuts.ts';
 import { useTour } from '../hooks/useTour.ts';
 import type { MuseumScene } from '../museum/scene/museumScene.ts';
 import type { WalkInput } from '../museum/MuseumRenderer.ts';
+import { plural } from '../timeline/format.ts';
 import { CameraChannel } from './cameraFeed.ts';
 
 type PanelTab = 'museum' | 'exhibit' | 'evolution' | 'source';
@@ -321,7 +322,7 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
               <>
                 <MuseumMap scene={scene} currentHall={currentHall} onSelect={goToHall} camera={isList ? undefined : channel} />
                 <p className="summary">
-                  {scene.state.halls.size} halls, {timeline.snapshot(index).files.size} files at commit {index + 1}
+                  {plural(scene.state.halls.size, 'hall')}, {plural(timeline.snapshot(index).files.size, 'file')} at commit {index + 1}
                 </p>
                 <HallList scene={scene} currentHall={currentHall} onSelect={goToHall} />
               </>

@@ -89,7 +89,7 @@ test('the timeline moves the whole museum through time', async ({ page }) => {
 
   await page.getByRole('button', { name: 'First commit' }).click();
   await expect(app.museum).toHaveAttribute('data-commit', '0');
-  await expect(app.panel).toContainText('1 halls, 4 files at commit 1');
+  await expect(app.panel).toContainText('1 hall, 4 files at commit 1');
 
   await page.getByRole('button', { name: 'Next commit' }).click();
   await expect(app.museum).toHaveAttribute('data-commit', '1');

@@ -6,3 +6,6 @@ export function formatDate(iso: string): string {
 }
 
 export const shortId = (id: string): string => id.slice(0, 7);
+
+export const plural = (count: number, one: string, many = `${one}s`): string =>
+  `${count.toLocaleString('en')} ${count === 1 ? one : many}`;

@@ -3,6 +3,7 @@ import { EYE_HEIGHT, type Pose } from '../camera/cameraRig.ts';
 import { localPose } from '../camera/viewpoints.ts';
 import { museumAt, type HallState } from '../layout/museumState.ts';
 import type { MuseumPlan } from '../layout/plan.ts';
+import { plural } from '../../timeline/format.ts';
 
 export interface TourCard {
   readonly eyebrow: string;
@@ -31,9 +32,6 @@ export interface TourOptions {
 export const FULL_TOUR: TourOptions = { stops: 6, secondsPerShot: 7, finalSeconds: 9 };
 /** Five shots of three seconds. */
 export const SHORT_TOUR: TourOptions = { stops: 3, secondsPerShot: 3, finalSeconds: 3 };
-
-const plural = (count: number, one: string, many = `${one}s`): string =>
-  `${count.toLocaleString('en')} ${count === 1 ? one : many}`;
 
 export function describeFacts(timeline: Timeline, index: number): string[] {
   const summary = summarizeCommit(timeline, index);
