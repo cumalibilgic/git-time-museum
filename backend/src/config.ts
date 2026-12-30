@@ -22,6 +22,7 @@ Usage: node backend/dist/main.js [options]
 
 Environment:
   GTM_ALLOWED_ROOTS  JSON array of directories, same effect as --allow
+  GTM_PORT           Same as --port
   GITHUB_TOKEN       Optional token, sent to api.github.com only
 `;
 
@@ -49,7 +50,7 @@ export function loadConfig(argv: readonly string[], env: NodeJS.ProcessEnv): Con
       help: { type: 'boolean', default: false },
     },
   });
-  const port = Number(values.port ?? env['PORT'] ?? 4310);
+  const port = Number(values.port ?? env['GTM_PORT'] ?? 4310);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port number');
 
   return {

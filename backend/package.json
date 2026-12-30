@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/main.ts",
+    "dev": "tsx src/main.ts",
     "build": "esbuild src/main.ts --bundle --platform=node --format=esm --target=node22 --packages=external --alias:@git-time-museum/shared=../shared/src/index.ts --outfile=dist/main.js"
   },
   "dependencies": {
