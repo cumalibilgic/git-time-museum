@@ -1,0 +1,67 @@
+import { parseArgs } from 'node:util';
+
+export interface Config {
+  readonly port: number;
+  /** Directories the user explicitly allowed, exactly as they were given. */
+  readonly allowedDirectories: readonly string[];
+  readonly startupRepository: string | null;
+  readonly githubToken: string | null;
+  /** Extra browser origin, used by the Vite development server only. */
+  readonly devOrigin: string | null;
+  readonly help: boolean;
+}
+
+export const USAGE = `Git Time Museum
+
+Usage: node backend/dist/main.js [options]
+
+  --repo <path>    Allow and preselect one local Git repository
+  --allow <path>   Allow every repository below a directory (repeatable)
+  --port <number>  Port on 127.0.0.1 (default 4310)
+  --help           Show this message
+
+Environment:
+  GTM_ALLOWED_ROOTS  JSON array of directories, same effect as --allow
+  GITHUB_TOKEN       Optional token, sent to api.github.com only
+`;
+
+function parseRoots(value: string | undefined): string[] {
+  if (!value) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error('GTM_ALLOWED_ROOTS must be a JSON array of paths, e.g. ["/home/me/code"]');
+  }
+  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) {
+    throw new Error('GTM_ALLOWED_ROOTS must be a JSON array of paths, e.g. ["/home/me/code"]');
+  }
+  return parsed;
+}
+
+export function loadConfig(argv: readonly string[], env: NodeJS.ProcessEnv): Config {
+  const { values } = parseArgs({
+    args: [...argv],
+    options: {
+      repo: { type: 'string' },
+      allow: { type: 'string', multiple: true },
+      port: { type: 'string' },
+      help: { type: 'boolean', default: false },
+    },
+  });
+  const port = Number(values.port ?? env['PORT'] ?? 4310);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Invalid port number');
+
+  return {
+    port,
+    allowedDirectories: [
+      ...(values.repo ? [values.repo] : []),
+      ...(values.allow ?? []),
+      ...parseRoots(env['GTM_ALLOWED_ROOTS']),
+    ],
+    startupRepository: values.repo ?? null,
+    githubToken: env['GITHUB_TOKEN']?.trim() || null,
+    devOrigin: env['GTM_DEV_ORIGIN'] ?? null,
+    help: values.help,
+  };
+}
