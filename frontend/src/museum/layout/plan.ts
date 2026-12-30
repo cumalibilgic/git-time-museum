@@ -199,10 +199,14 @@ export function createPlan(
 }
 
 /** Local position of a slot: odd slots stand on the right wall. */
+/**
+ * Where a slot is. The pair at the far end of a bay is used first, because it is
+ * the one in view from the entrance.
+ */
 export function slotPosition(hall: Hall, slot: number): { side: number; depth: number } {
   const right = slot % 2 === 1;
   return {
     side: ((right ? 1 : -1) * hall.width) / 2,
-    depth: hall.lobby + D.slotSpacing * (Math.floor(slot / 2) + 0.5),
+    depth: hall.lobby + D.slotSpacing * ((Math.floor(slot / 2) ^ 1) + 0.5),
   };
 }

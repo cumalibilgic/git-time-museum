@@ -1,6 +1,6 @@
 /** Architectural measurements shared by the layout and the renderer (metres). */
 export const DIMENSIONS = {
-  hallWidth: 11,
+  hallWidth: 9.4,
   hallHeight: 5.2,
   atriumWidth: 16,
   atriumHeight: 7.6,
@@ -12,7 +12,7 @@ export const DIMENSIONS = {
   slotSpacing: 2.6,
   slotsPerBay: 4,
   /** Clear wall between the entrance and the first bay. */
-  nearMargin: 1.8,
+  nearMargin: 4.6,
   farMargin: 1.4,
   corridorWidth: 5,
   corridorHeight: 4,
