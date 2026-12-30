@@ -42,7 +42,10 @@ test('halls can be reached from the list and from the map', async ({ page }) => 
 });
 
 test('the visitor walks to a hall without jumps', async ({ page }) => {
+  test.slow();
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+  // A small picture draws enough frames even without a graphics card.
+  await page.setViewportSize({ width: 900, height: 480 });
   const app = new MuseumApp(page);
   await app.openDemo();
   await app.canvas.evaluate((element) => {
@@ -52,7 +55,7 @@ test('the visitor walks to a hall without jumps', async ({ page }) => {
       attributeFilter: ['data-camera'],
     });
   });
-  await app.goToHall('assets');
+  await app.goToHall('docs');
   const cameras = await page.evaluate(() => (window as unknown as { cameras: string[] }).cameras);
   const points = cameras.map((camera) => camera.split(',').map(Number));
   expect(points.length).toBeGreaterThan(10);

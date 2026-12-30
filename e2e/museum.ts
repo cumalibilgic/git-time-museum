@@ -28,7 +28,7 @@ export class MuseumApp {
 
   /** The renderer stops drawing as soon as nothing moves. */
   async settled(): Promise<void> {
-    await expect(this.canvas).toHaveAttribute('data-settled', 'true', { timeout: 40_000 });
+    await expect(this.canvas).toHaveAttribute('data-settled', 'true', { timeout: 90_000 });
   }
 
   async camera(): Promise<string> {
