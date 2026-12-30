@@ -7,6 +7,19 @@ const OWNER = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 const REPOSITORY = /^[\w.-]{1,100}$/;
 
 /**
+ * Turns what people copy into a repository address: `owner/name`, an address
+ * without `https://`, or the address of a file, branch or issue.
+ */
+export function completeGitHubUrl(input: string): string {
+  const path = input
+    .trim()
+    .replace(/^(?:https:\/\/)?(?:www\.)?github\.com\//i, '')
+    .replace(/[?#].*$/, '');
+  if (path.includes(':')) return input.trim();
+  return `https://github.com/${path.split('/').slice(0, 2).join('/')}`;
+}
+
+/**
  * Accepts `https://github.com/owner/repository` with an optional `.git` suffix
  * or trailing slash. Everything else is rejected, so user input can never select
  * the host, port or credentials of an outgoing request.

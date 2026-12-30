@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { LIMITS, parseGitHubUrl } from '@git-time-museum/shared';
+import { completeGitHubUrl, LIMITS, parseGitHubUrl } from '@git-time-museum/shared';
 import { isStaticBuild } from '../data/api.ts';
 import { Dialog } from './Dialog.tsx';
 import { StaticBuildNotice } from './StaticBuildNotice.tsx';
@@ -23,14 +23,16 @@ export function OpenGitHubDialog({ onClose, onOpen }: OpenGitHubDialogProps) {
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            if (parseGitHubUrl(url)) onOpen(url.trim());
+            const address = completeGitHubUrl(url);
+            if (parseGitHubUrl(address)) onOpen(address);
             else setIsInvalid(true);
           }}
         >
           <label className="field">
             <span>Repository address</span>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
               value={url}
               onChange={(event) => {
                 setUrl(event.target.value);

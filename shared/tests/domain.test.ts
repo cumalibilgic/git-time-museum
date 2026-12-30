@@ -4,6 +4,7 @@ import {
   clampCommitLimit,
   classifyFile,
   folderChain,
+  completeGitHubUrl,
   parseGitHubUrl,
   walkMainline,
 } from '../src/index.ts';
@@ -80,6 +81,24 @@ describe('walkMainline', () => {
     ];
     expect(() => walkMainline(cycle, 'x')).toThrow(/cycle/);
   });
+});
+
+describe('completeGitHubUrl', () => {
+  it.each([
+    'owner/name',
+    ' github.com/owner/name ',
+    'https://www.github.com/owner/name/tree/main/src',
+    'https://github.com/owner/name/issues?q=open#top',
+  ])('understands %s', (input) => {
+    expect(completeGitHubUrl(input)).toBe('https://github.com/owner/name');
+  });
+
+  it.each(['https://example.com/owner/name', 'git@github.com:owner/name.git', 'name', ''])(
+    'does not turn %j into a repository',
+    (input) => {
+      expect(parseGitHubUrl(completeGitHubUrl(input))).toBeNull();
+    },
+  );
 });
 
 describe('parseGitHubUrl', () => {
