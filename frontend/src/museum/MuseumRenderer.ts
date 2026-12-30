@@ -458,7 +458,8 @@ export class MuseumRenderer {
     this.#frame = 0;
     const elapsed = Math.max(0, (time - this.#lastTime) / 1000);
     this.#lastTime = time;
-    const seconds = Math.min(0.05, elapsed);
+    // Slow devices skip frames instead of moving slowly, up to a limit.
+    const seconds = Math.min(0.12, elapsed);
 
     const travelling = this.#rig.advance(seconds);
     const walking = this.#advanceWalk(seconds);
