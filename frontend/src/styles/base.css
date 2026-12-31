@@ -2,10 +2,13 @@
   color-scheme: dark;
   --ink: #f1ece2;
   --ink-soft: #b9b8b0;
-  --ink-faint: #8f938e;
-  --panel: rgb(18 24 25 / 0.9);
+  --ink-faint: #9a9e98;
+  --panel: rgb(20 26 27 / 0.97);
+  --panel-solid: #181f20;
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.28);
+  --radius: 6px;
   --panel-raised: rgb(255 255 255 / 0.06);
-  --line: rgb(255 255 255 / 0.13);
+  --line: rgb(255 255 255 / 0.12);
   --accent: #35c9bd;
   --accent-ink: #06211f;
   --added: #35e0cf;
@@ -16,8 +19,8 @@
   --body: 'Hanken Grotesk Variable', 'Segoe UI', sans-serif;
   --mono: ui-monospace, 'Cascadia Mono', Menlo, monospace;
   --panel-width: 340px;
-  --bar-height: 56px;
-  --timeline-height: 84px;
+  --bar-height: 58px;
+  --timeline-height: 88px;
   font-family: var(--body);
   font-size: 15px;
   line-height: 1.45;
@@ -123,16 +126,25 @@ pre {
   min-height: 42px;
   padding: 8px 18px;
   border: 1px solid rgb(255 255 255 / 0.3);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: rgb(18 24 25 / 0.55);
   text-decoration: none;
   transition:
     background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    translate 0.1s;
 }
 
 .button:hover:not(:disabled) {
   background: rgb(255 255 255 / 0.14);
+}
+
+.button:active:not(:disabled) {
+  translate: 0 1px;
+}
+
+.button[aria-busy='true'] {
+  opacity: 0.75;
 }
 
 .button--primary {
@@ -160,8 +172,9 @@ pre {
   height: 38px;
   flex: none;
   border: 0;
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: none;
+  transition: background 0.15s;
 }
 
 .icon-button:hover:not(:disabled) {
@@ -215,10 +228,24 @@ input:not([type='checkbox'], [type='range']),
 select {
   min-height: 40px;
   padding: 7px 11px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
+  border: 1px solid rgb(255 255 255 / 0.2);
+  border-radius: var(--radius);
   background: #101617;
   max-width: 100%;
+}
+
+select:hover:not(:disabled),
+input:not([type='checkbox'], [type='range']):hover {
+  border-color: rgb(255 255 255 / 0.38);
+}
+
+kbd {
+  padding: 1px 6px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 4px;
+  font-family: var(--body);
+  font-size: 0.8rem;
+  color: var(--ink-soft);
 }
 
 input[aria-invalid='true'] {
@@ -293,9 +320,10 @@ input[aria-invalid='true'] {
   max-height: calc(100dvh - 32px);
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 5px;
-  background: #171e1f;
+  border-radius: 10px;
+  background: var(--panel-solid);
   color: var(--ink);
+  box-shadow: 0 24px 70px rgb(0 0 0 / 0.5);
 }
 
 .dialog--wide {
