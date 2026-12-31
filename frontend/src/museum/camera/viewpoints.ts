@@ -34,17 +34,22 @@ export function exhibitPose(hall: Hall, exhibit: Exhibit, distance = 4.1): Pose 
   return { ...standing, y: EYE_HEIGHT, yaw: yawTowards(standing, wall), pitch: -0.075 };
 }
 
-/** View from above that shows all open halls. */
+/**
+ * View from above that shows all open halls. `free` is the share of the picture
+ * that no panel covers.
+ */
 export function overviewPose(
   bounds: { x0: number; z0: number; x1: number; z1: number },
   fov: number,
   aspect: number,
   turn = 0,
+  free: { readonly width: number; readonly height: number } = { width: 1, height: 1 },
 ): Pose {
   const center: Point = { x: (bounds.x0 + bounds.x1) / 2, z: (bounds.z0 + bounds.z1) / 2 };
-  const radius = Math.max(12, Math.hypot(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0) / 2);
-  const vertical = (fov * Math.PI) / 360;
-  const horizontal = Math.atan(Math.tan(vertical) * aspect);
+  const radius = Math.max(20, Math.hypot(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0) / 2);
+  const half = Math.tan((fov * Math.PI) / 360);
+  const vertical = Math.atan(half * free.height);
+  const horizontal = Math.atan(half * aspect * free.width);
   const distance = (radius * 0.98) / Math.sin(Math.min(vertical * 1.25, horizontal));
   const pitch = -0.92;
   const yaw = -0.5 + turn;

@@ -12,7 +12,7 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['Home and End', 'First or latest commit'],
   ['R', 'Reset camera'],
   ['F', 'Focus the selected exhibit'],
-  ['O', 'Show the whole building'],
+  ['O', 'Show the whole building; drag to turn it'],
   ['T', 'Start the Cinematic Tour'],
   ['L', 'Switch between 3D and list view'],
   ['P', 'Show or hide the side panel'],
