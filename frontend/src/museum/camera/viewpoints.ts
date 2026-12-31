@@ -26,10 +26,15 @@ export function hallPose(hall: Hall, isPortrait = false): Pose {
   };
 }
 
-/** Place in front of an exhibit from which it fills the view. */
-export function exhibitPose(hall: Hall, exhibit: Exhibit, distance = 4.1): Pose {
+/** Place in front of an exhibit from which it fills the view, optionally from an angle. */
+export function exhibitPose(hall: Hall, exhibit: Exhibit, distance = 4.1, turn = 0): Pose {
   const { side, depth } = slotPosition(hall, exhibit.slot);
-  const standing = toWorld(hall.frame, side - Math.sign(side) * distance, depth);
+  // A small turn shows the depth of the exhibit instead of a flat front.
+  const standing = toWorld(
+    hall.frame,
+    side - Math.sign(side) * distance * Math.cos(turn),
+    depth - distance * Math.sin(turn),
+  );
   const wall = toWorld(hall.frame, side, depth);
   return { ...standing, y: EYE_HEIGHT, yaw: yawTowards(standing, wall), pitch: -0.075 };
 }
@@ -62,7 +67,6 @@ export function overviewPose(
     pitch,
   };
 }
-
 
 /** Pose inside a hall in its own coordinates, used by scripted shots. */
 export function localPose(
