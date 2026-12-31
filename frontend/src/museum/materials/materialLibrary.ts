@@ -85,6 +85,9 @@ function reflectAtGrazingAngles(material: THREE.Material): void {
   material.customProgramCacheKey = () => 'glass';
 }
 
+const texturesOf = (material: THREE.Material): THREE.Texture[] =>
+  Object.values(material).filter((value) => value instanceof THREE.Texture);
+
 /** Creates every shared material once. `detail` is the size of the surface textures. */
 export function createMaterialLibrary(theme: MuseumTheme, detail: 256 | 512 | 1024): MaterialLibrary {
   const { surfaces, light } = theme;
@@ -183,27 +186,30 @@ export function createMaterialLibrary(theme: MuseumTheme, detail: 256 | 512 | 10
     pool: decal({ map: spot, blending: THREE.AdditiveBlending, color: light.spot, opacity: 0.12 }),
     contact: decal({ map: spot, color: '#0c0b09', opacity: 0.5 }),
   };
-  const metres = 2.6;
+  const isPlain = detail === 256;
+  const shared = { metres: 2.6, isPlain };
   laySlabs(materials.wall as THREE.MeshStandardMaterial, {
-    width: 2.6, height: 1.3, joint: 0.007, variation: 0.09, bond: true, metres,
+    width: 2.6, height: 1.3, joint: 0.007, variation: 0.09, bond: true, ...shared,
   });
   laySlabs(materials.feature as THREE.MeshStandardMaterial, {
-    width: 1.3, height: 2.6, joint: 0.009, variation: 0.2, metres,
+    width: 1.3, height: 2.6, joint: 0.009, variation: 0.2, ...shared,
   });
   laySlabs(materials.floor as THREE.MeshStandardMaterial, {
-    width: 1.3, height: 1.3, joint: 0.005, variation: 0.11, metres,
+    width: 1.3, height: 1.3, joint: 0.005, variation: 0.11, ...shared,
   });
   reflectAtGrazingAngles(materials.glass);
   varyByInstance(materials.screen);
   varyByInstance(materials.artwork);
+  if (isPlain) {
+    // Sharp textures at grazing angles are the most expensive part without a graphics card.
+    for (const texture of Object.values(materials).flatMap(texturesOf)) texture.anisotropy = 2;
+  }
 
   return {
     ...materials,
     dispose(): void {
       for (const material of Object.values(materials)) {
-        for (const value of Object.values(material)) {
-          if (value instanceof THREE.Texture) value.dispose();
-        }
+        for (const texture of texturesOf(material)) texture.dispose();
         material.dispose();
       }
     },

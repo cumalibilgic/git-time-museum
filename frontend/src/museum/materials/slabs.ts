@@ -12,9 +12,14 @@ export interface SlabOptions {
   readonly bond?: boolean;
   /** Size of the surface texture in metres. */
   readonly metres: number;
+  /**
+   * Leaves the texture continuous and draws only joints and tones. Reading it
+   * with own gradients doubles the time of a frame without a graphics card.
+   */
+  readonly isPlain?: boolean;
 }
 
-const sampled = (chunk: string, map: string, uv: string): string =>
+const sampleSlab = (chunk: string, map: string, uv: string): string =>
   chunk.replace(`texture2D( ${map}, ${uv} )`, `textureGrad( ${map}, slabUv, slabDx, slabDy )`);
 
 /**
@@ -30,6 +35,7 @@ export function laySlabs(material: THREE.MeshStandardMaterial, options: SlabOpti
     slabBond: { value: options.bond ? 0.5 : 0 },
     slabMetres: { value: options.metres },
   };
+  const sampled = options.isPlain ? (chunk: string): string => chunk : sampleSlab;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -86,5 +92,5 @@ export function laySlabs(material: THREE.MeshStandardMaterial, options: SlabOpti
         sampled(THREE.ShaderChunk.normal_fragment_maps, 'normalMap', 'vNormalMapUv'),
       );
   };
-  material.customProgramCacheKey = () => 'slabs';
+  material.customProgramCacheKey = () => (options.isPlain ? 'plain-slabs' : 'slabs');
 }
