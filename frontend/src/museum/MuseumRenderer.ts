@@ -106,6 +106,8 @@ export class MuseumRenderer {
   #turn = 0;
   /** Part of the plan in the overview; it follows the growing building. */
   #framing: Rect | null = null;
+  /** Halls opened by the commit just shown. */
+  #opened = new Set<string>();
   #resolution = 0;
   #reducedMotion = false;
   #walk: WalkInput = STILL;
@@ -181,13 +183,20 @@ export class MuseumRenderer {
 
   setScene(museum: MuseumScene): void {
     const isNewBuilding = this.#museum?.plan !== museum.plan;
+    const animated = !isNewBuilding && !this.#reducedMotion;
     if (isNewBuilding) this.#clearHalls();
+    const before = this.#museum?.state;
+    this.#opened = new Set(
+      animated && before && before.commitIndex < museum.state.commitIndex
+        ? [...museum.state.halls.keys()].filter((id) => !before.halls.has(id))
+        : [],
+    );
     this.#museum = museum;
     this.#areas = walkableAreas(museum.state);
     for (const [id, node] of this.#nodes) {
       const state = museum.state.halls.get(id);
       if (state) {
-        node.update(state, museum);
+        node.update(state, museum, animated);
       } else {
         this.#scene.remove(node);
         node.dispose();
@@ -408,6 +417,7 @@ export class MuseumRenderer {
     const insets = this.#insets;
     this.#insets = { right: 0, bottom: 0 };
     this.#buildAllPending();
+    for (const node of this.#nodes.values()) node.finish();
     this.#marker.visible = false;
     this.#resizeBuffers(width, height, 1);
     this.#lights.requestShadowUpdate();
@@ -714,8 +724,9 @@ export class MuseumRenderer {
       assets: this.#assets,
     });
     node.setCeilingsVisible(!this.#overview);
-    node.update(state, museum);
+    node.update(state, museum, false);
     node.setCeilingsVisible(!this.#overview);
+    if (this.#overview && this.#opened.delete(id)) node.rise();
     this.#nodes.set(id, node);
     this.#scene.add(node);
     this.#lights.requestShadowUpdate();

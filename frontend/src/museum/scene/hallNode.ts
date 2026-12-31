@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { yawOf } from '../layout/geometry.ts';
 import type { HallState } from '../layout/museumState.ts';
 import { ExhibitField, type ExhibitAssets } from '../exhibits/exhibitField.ts';
+import { motionsBetween, NO_MOTION } from '../exhibits/motions.ts';
 import type { MaterialLibrary } from '../materials/materialLibrary.ts';
 import type { MuseumTheme } from '../theme.ts';
 import { Chronograph } from './chronograph.ts';
@@ -30,7 +31,11 @@ export class HallNode extends THREE.Group {
   #reliefKey = '';
   #field: ExhibitField | null = null;
   #fieldKey = '';
-  #known: Set<string> | null = null;
+  /** Slots by exhibit, as last shown. */
+  #known: ReadonlyMap<string, number> | null = null;
+  #commit = -1;
+  /** Progress of a new hall that grows out of the ground, or 1. */
+  #risen = 1;
   #chronograph: Chronograph | null = null;
   #showCeilings = true;
 
@@ -43,7 +48,7 @@ export class HallNode extends THREE.Group {
   }
 
   /** Returns true when visible geometry changed. */
-  update(state: HallState, scene: MuseumScene): boolean {
+  update(state: HallState, scene: MuseumScene, isAnimated = true): boolean {
     const { hall } = state;
     const { theme, materials, assets } = this.#resources;
     const { texts, activity } = scene;
@@ -90,17 +95,16 @@ export class HallNode extends THREE.Group {
     ]);
     if (fieldKey !== this.#fieldKey) {
       this.#fieldKey = fieldKey;
-      const known = this.#known;
-      const appearing = new Set(
-        known ? state.exhibits.filter((e) => !known.has(e.id)).map((e) => e.id) : [],
-      );
+      const isForward = scene.state.commitIndex > this.#commit;
+      const motions = isAnimated && this.#known ? motionsBetween(this.#known, state, isForward) : NO_MOTION;
       this.#clearField();
-      this.#field = new ExhibitField(state, theme, materials, assets, texts, appearing);
-      this.#known = new Set(state.exhibits.map((e) => e.id));
+      this.#field = new ExhibitField(state, theme, materials, assets, texts, motions, isAnimated && this.#known !== null);
+      this.#known = new Map(state.exhibits.map((e) => [e.id, e.slot]));
       this.add(this.#field);
       changed = true;
     }
 
+    this.#commit = scene.state.commitIndex;
     if (hall.parentId === null) {
       if (!this.#chronograph) {
         this.#chronograph = new Chronograph(activity.repository, materials, hall.height - 4.7);
@@ -131,11 +135,27 @@ export class HallNode extends THREE.Group {
   }
 
   get isAnimating(): boolean {
-    return this.#field?.isAnimating ?? false;
+    return this.#risen < 1 || (this.#field?.isAnimating ?? false);
   }
 
   advance(seconds: number): void {
     this.#field?.advance(seconds);
+    if (this.#risen >= 1) return;
+    this.#risen = Math.min(1, this.#risen + seconds / 0.8);
+    this.scale.y = Math.max(0.001, 1 - (1 - this.#risen) ** 3);
+  }
+
+  /** Lets a hall that a commit has just created grow out of the ground. */
+  rise(): void {
+    this.#risen = 0;
+    this.scale.y = 0.001;
+  }
+
+  /** Shows the final state without waiting for running movements. */
+  finish(): void {
+    this.#field?.finish();
+    this.#risen = 1;
+    this.scale.y = 1;
   }
 
   #clearShells(): void {
