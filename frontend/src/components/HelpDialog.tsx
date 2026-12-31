@@ -33,10 +33,10 @@ export function HelpDialog({ onClose }: { readonly onClose: () => void }) {
       </dl>
       <h3>Lights on the floor</h3>
       <ul className="legend">
-        <li className="legend__added">Added by the selected commit</li>
-        <li className="legend__modified">Changed by the selected commit</li>
-        <li className="legend__renamed">Moved by the selected commit</li>
-        <li className="legend__departed">Removed by the selected commit</li>
+        <li className="legend__added">Added: a new exhibit rises from the floor</li>
+        <li className="legend__modified">Changed: the exhibit stays, its light turns on</li>
+        <li className="legend__renamed">Moved: the exhibit is lifted away and arrives from above</li>
+        <li className="legend__departed">Removed: the exhibit sinks into the floor</li>
       </ul>
       <p className="hint">
         Every fin of the ring in the atrium stands for a part of the history. The lit part ends at

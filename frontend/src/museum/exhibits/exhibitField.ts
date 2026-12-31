@@ -1,4 +1,5 @@
-import type { FileKind } from '@git-time-museum/shared';
+import { classifyFile, type FileKind } from '@git-time-museum/shared';
+import type { FieldMotions, Motion } from './motions.ts';
 import * as THREE from 'three';
 import type { Exhibit, HallState } from '../layout/museumState.ts';
 import { slotPosition, type Hall } from '../layout/plan.ts';
@@ -20,7 +21,13 @@ export interface ExhibitAssets {
   };
 }
 
-const APPEAR_SECONDS = 0.95;
+const MOTION_SECONDS: Readonly<Record<Motion | 'unroll', number>> = {
+  rise: 1,
+  settle: 1.1,
+  sink: 0.9,
+  lift: 0.9,
+  unroll: 0.7,
+};
 
 export function createDecals(): ExhibitAssets['decals'] {
   return {
@@ -40,17 +47,34 @@ export function slotMatrix(hall: Hall, slot: number): THREE.Matrix4 {
 
 const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 
+/** Writes the state of a movement at `t` (0..1) into `target`. */
+function pose(motion: Motion | 'unroll', t: number, target: THREE.Matrix4): THREE.Matrix4 {
+  const shown = Math.max(0.001, motion === 'sink' || motion === 'lift' ? 1 - t ** 2.4 : easeOut(t));
+  switch (motion) {
+    case 'rise':
+    case 'sink':
+      return target.makeScale(0.82 + 0.18 * shown, shown, 0.82 + 0.18 * shown);
+    case 'settle':
+    case 'lift':
+      return target.makeScale(shown, shown, shown).setPosition(0, (1 - shown) * 1.5, (1 - shown) * 0.68);
+    case 'unroll':
+      return target.makeScale(shown, 1, 1);
+  }
+}
+
 interface Animated {
   readonly mesh: THREE.InstancedMesh;
   readonly index: number;
   readonly base: THREE.Matrix4;
   readonly delay: number;
+  readonly motion: Motion | 'unroll';
 }
 
 /** All exhibits of one hall in instanced meshes: one draw call per part. */
 export class ExhibitField extends THREE.Group {
   #animated: Animated[] = [];
   #elapsed = 0;
+  readonly #leaving: THREE.InstancedMesh[] = [];
   readonly #ghostMaterials: THREE.LineBasicMaterial[] = [];
   readonly #markerMaterial: THREE.MeshBasicMaterial | null = null;
 
@@ -60,7 +84,8 @@ export class ExhibitField extends THREE.Group {
     materials: MaterialLibrary,
     assets: ExhibitAssets,
     texts: MuseumTexts,
-    appearing: ReadonlySet<string>,
+    motions: FieldMotions,
+    isNews: boolean,
   ) {
     super();
     const { hall, exhibits } = state;
@@ -68,7 +93,11 @@ export class ExhibitField extends THREE.Group {
       exhibit,
       matrix: slotMatrix(hall, exhibit.slot),
     }));
-    const delays = new Map([...appearing].map((id, i) => [id, Math.min(i * 0.05, 0.6)]));
+    // Old exhibits make room before new ones arrive.
+    const pause = motions.leaving.size > 0 ? 0.35 : 0;
+    const arrivals = new Map(
+      [...motions.arriving].map(([id, motion], i) => [id, { motion, delay: pause + Math.min(i * 0.05, 0.6) }]),
+    );
 
     const addInstances = (
       geometry: THREE.BufferGeometry,
@@ -79,8 +108,8 @@ export class ExhibitField extends THREE.Group {
       const mesh = new THREE.InstancedMesh(geometry, material, entries.length);
       entries.forEach(({ matrix, id }, index) => {
         mesh.setMatrixAt(index, matrix);
-        const delay = id === undefined ? undefined : delays.get(id);
-        if (delay !== undefined) this.#animated.push({ mesh, index, base: matrix, delay });
+        const arrival = id === undefined ? undefined : arrivals.get(id);
+        if (arrival) this.#animated.push({ mesh, index, base: matrix, ...arrival });
       });
       mesh.castShadow = solid && material !== materials.glass;
       mesh.receiveShadow = solid;
@@ -129,9 +158,20 @@ export class ExhibitField extends THREE.Group {
     if (markers.length > 0) {
       this.#markerMaterial = new THREE.MeshBasicMaterial();
       const mesh = addInstances(assets.decals.marker, this.#markerMaterial, markers, false);
-      markers.forEach(({ status }, index) => {
+      markers.forEach(({ matrix, status }, index) => {
+        if (isNews) this.#animated.push({ mesh, index, base: matrix, delay: 0.1, motion: 'unroll' });
         mesh.setColorAt(index, new THREE.Color(theme.status[status]).multiplyScalar(1.5));
       });
+    }
+    for (const departed of state.departed) {
+      const motion = motions.leaving.get(departed.id);
+      if (!motion) continue;
+      const matrix = slotMatrix(hall, departed.slot);
+      for (const part of assets.models[classifyFile(departed.path).kind].parts) {
+        const mesh = addInstances(part.geometry, materials[part.material], [{ matrix }], true);
+        this.#leaving.push(mesh);
+        this.#animated.push({ mesh, index: 0, base: matrix, delay: 0, motion });
+      }
     }
     if (state.departed.length > 0) {
       const [deleted, moved] = [theme.status.departed, theme.status.renamed].map(
@@ -176,21 +216,26 @@ export class ExhibitField extends THREE.Group {
     return this.#animated.length > 0;
   }
 
-  /** New exhibits rise from the floor while their light turns on. */
+  /** Ends all movements at once, for pictures and reduced motion. */
+  finish(): void {
+    this.advance(60);
+  }
+
   advance(seconds: number): void {
     if (this.#animated.length === 0) return;
     this.#elapsed += seconds;
-    const scale = new THREE.Matrix4();
+    const place = new THREE.Matrix4();
     const result = new THREE.Matrix4();
     let running = false;
-    for (const { mesh, index, base, delay } of this.#animated) {
-      const t = Math.min(1, Math.max(0, (this.#elapsed - delay) / APPEAR_SECONDS));
+    for (const { mesh, index, base, delay, motion } of this.#animated) {
+      const t = Math.min(1, Math.max(0, (this.#elapsed - delay) / MOTION_SECONDS[motion]));
       if (t < 1) running = true;
-      const size = Math.max(0.001, easeOut(t));
-      mesh.setMatrixAt(index, result.multiplyMatrices(base, scale.makeScale(0.82 + 0.18 * size, size, 0.82 + 0.18 * size)));
+      mesh.setMatrixAt(index, result.multiplyMatrices(base, pose(motion, t, place)));
       mesh.instanceMatrix.needsUpdate = true;
     }
-    if (!running) this.#animated = [];
+    if (running) return;
+    this.#animated = [];
+    for (const mesh of this.#leaving) mesh.visible = false;
   }
 
   override dispose(): void {
