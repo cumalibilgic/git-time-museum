@@ -25,6 +25,7 @@ import { createMaterialLibrary, type MaterialLibrary } from './materials/materia
 import { lowerQuality, QUALITY, type QualityLevel } from './quality.ts';
 import { HallNode } from './scene/hallNode.ts';
 import type { MuseumScene } from './scene/museumScene.ts';
+import { OverviewLabels } from './scene/overviewLabels.ts';
 import type { MuseumTheme } from './theme.ts';
 
 export interface CameraReport {
@@ -58,6 +59,18 @@ const EXPOSURE = 1.02;
 const SLOW_FRAME_SECONDS = 1 / 34;
 /** Fewer pixels are tried before an effect is switched off. */
 const RESOLUTION_STEPS = [1, 0.82, 0.68] as const;
+/** A dark table under the building that dissolves into the background. */
+function createGround(): THREE.RingGeometry {
+  const ground = new THREE.RingGeometry(0, 1, 96, 12).rotateX(-Math.PI / 2);
+  const position = ground.getAttribute('position');
+  const colors: number[] = [];
+  for (let i = 0; i < position.count; i += 1) {
+    const distance = Math.hypot(position.getX(i), position.getZ(i));
+    colors.push(1, 1, 1, Math.max(0, 1 - distance) ** 1.6);
+  }
+  ground.setAttribute('color', new THREE.Float32BufferAttribute(colors, 4));
+  return ground;
+}
 
 /**
  * Draws a museum description and moves the camera. It reports what the visitor
@@ -76,7 +89,7 @@ export class MuseumRenderer {
   readonly #environment: THREE.WebGLRenderTarget;
   readonly #assets: ExhibitAssets;
   readonly #nodes = new Map<string, HallNode>();
-  readonly #ground: THREE.Mesh<THREE.CircleGeometry, THREE.MeshStandardMaterial>;
+  readonly #ground: THREE.Mesh<THREE.RingGeometry, THREE.MeshStandardMaterial>;
   readonly #marker: THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>;
   #materials: MaterialLibrary;
   #reflection: FloorReflection | null = null;
@@ -88,6 +101,11 @@ export class MuseumRenderer {
   #areas: Rect[] = [];
   #pending: string[] = [];
   #overview = false;
+  #labels: OverviewLabels | null = null;
+  /** Rotation of the overview by the visitor. */
+  #turn = 0;
+  /** Part of the plan in the overview; it follows the growing building. */
+  #framing: Rect | null = null;
   #resolution = 0;
   #reducedMotion = false;
   #walk: WalkInput = STILL;
@@ -140,8 +158,8 @@ export class MuseumRenderer {
     this.#materials = createMaterialLibrary(theme, QUALITY[this.#quality].textureDetail);
 
     this.#ground = new THREE.Mesh(
-      new THREE.CircleGeometry(1, 96).rotateX(-Math.PI / 2),
-      new THREE.MeshStandardMaterial({ color: '#1a2123', roughness: 0.95 }),
+      createGround(),
+      new THREE.MeshStandardMaterial({ color: '#333c3c', roughness: 0.95, vertexColors: true, transparent: true }),
     );
     this.#ground.position.y = -0.06;
     this.#ground.receiveShadow = true;
@@ -187,6 +205,10 @@ export class MuseumRenderer {
       this.#rig.moveTo(moveWithin(this.#areas, this.#rig.pose, { x: 0, z: 0 }));
     }
     this.#placeMarker();
+    if (this.#overview) {
+      this.#frameOverview();
+      this.#labelOverview();
+    }
     this.#lights.requestShadowUpdate();
     this.#planHalls();
     this.#report();
@@ -208,6 +230,7 @@ export class MuseumRenderer {
     if (this.#insets.right === right && this.#insets.bottom === bottom) return;
     this.#insets = { right, bottom };
     this.#updateProjection();
+    if (this.#overview) this.#rig.jumpTo(this.#overviewPose(this.#turn));
     this.invalidate();
   }
 
@@ -302,6 +325,7 @@ export class MuseumRenderer {
   showOverview(): void {
     if (this.#overview) return;
     this.#cut(() => {
+      this.#turn = 0;
       this.#setOverview(true);
       this.#rig.jumpTo(this.#overviewPose(0));
     });
@@ -316,7 +340,12 @@ export class MuseumRenderer {
   }
 
   look(yaw: number, pitch: number): void {
-    if (this.#overview) return;
+    if (this.#overview) {
+      this.#turn += yaw * 1.4;
+      this.#rig.jumpTo(this.#overviewPose(this.#turn));
+      this.invalidate();
+      return;
+    }
     this.#rig.stop();
     this.#rig.look(yaw, pitch);
     this.#report();
@@ -360,6 +389,7 @@ export class MuseumRenderer {
   setShot(pose: Pose | { readonly overviewTurn: number }, light: number): void {
     const isOverview = 'overviewTurn' in pose;
     this.#setOverview(isOverview);
+    if (isOverview) this.#turn = pose.overviewTurn;
     this.#rig.jumpTo(isOverview ? this.#overviewPose(pose.overviewTurn) : pose);
     this.#fade = { value: light, target: light, rate: 6, then: null };
     this.#planHalls();
@@ -449,6 +479,7 @@ export class MuseumRenderer {
     this.#ground.material.dispose();
     this.#marker.geometry.dispose();
     this.#marker.material.dispose();
+    this.#labels?.dispose();
     this.#lights.dispose();
     this.#environment.dispose();
     this.#renderer.dispose();
@@ -469,6 +500,7 @@ export class MuseumRenderer {
     const seconds = Math.min(0.12, elapsed);
 
     const travelling = this.#rig.advance(seconds);
+    const framing = this.#advanceFraming(seconds);
     const walking = this.#advanceWalk(seconds);
     const fading = this.#advanceFade(seconds);
     let growing = false;
@@ -482,12 +514,13 @@ export class MuseumRenderer {
       this.#planHalls();
       this.#report();
     }
-    const next = this.#pending.shift();
-    if (next !== undefined) this.#buildHall(next);
+    this.#buildSomePending();
 
+    // Names without their halls would confuse, so they wait for the building.
+    if (this.#labels) this.#labels.visible = this.#pending.length < 3;
     this.#draw();
     this.#watchFrameTime(elapsed);
-    if (travelling || walking || fading || growing || this.#pending.length > 0) {
+    if (travelling || walking || fading || growing || framing || this.#pending.length > 0) {
       this.#frame = requestAnimationFrame(this.#tick);
     } else if (this.#frame === 0) {
       this.#setSettled(true);
@@ -536,6 +569,23 @@ export class MuseumRenderer {
     return true;
   }
 
+  /** Moves the overview smoothly while time makes the building larger or smaller. */
+  #advanceFraming(seconds: number): boolean {
+    if (!this.#overview || !this.#framing) return false;
+    const goal = this.#openBounds();
+    const from = this.#framing;
+    const keys = ['x0', 'z0', 'x1', 'z1'] as const;
+    if (keys.every((key) => from[key] === goal[key])) return false;
+    const share = this.#reducedMotion ? 1 : 1 - Math.exp(-seconds * 2.6);
+    const near = (key: (typeof keys)[number]): number => {
+      const next = from[key] + (goal[key] - from[key]) * share;
+      return Math.abs(goal[key] - next) < 0.01 ? goal[key] : next;
+    };
+    this.#framing = { x0: near('x0'), z0: near('z0'), x1: near('x1'), z1: near('z1') };
+    this.#rig.jumpTo(this.#overviewPose(this.#turn));
+    return true;
+  }
+
   /** Dips to black, changes the view, and returns. */
   #cut(change: () => void): void {
     this.#fade = { value: this.#fade.value, target: 0, rate: 5, then: change };
@@ -572,7 +622,12 @@ export class MuseumRenderer {
   }
 
   #overviewPose(turn: number): Pose {
-    return overviewPose(this.#openBounds(), this.#camera.fov, this.#camera.aspect, turn);
+    const { width, height } = this.#size;
+    const { right, bottom } = this.#insets;
+    return overviewPose(this.#framing ?? this.#openBounds(), this.#camera.fov, this.#camera.aspect, turn, {
+      width: 1 - Math.min(0.7, Math.abs(right) / width),
+      height: 1 - Math.min(0.7, Math.abs(bottom) / height),
+    });
   }
 
   #openBounds(): Rect {
@@ -587,19 +642,40 @@ export class MuseumRenderer {
   #setOverview(active: boolean): void {
     if (this.#overview === active) return;
     this.#overview = active;
-    const bounds = this.#openBounds();
-    const radius = Math.hypot(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0);
-    this.#ground.visible = active;
-    this.#ground.scale.setScalar(radius * 4);
-    this.#ground.position.x = (bounds.x0 + bounds.x1) / 2;
-    this.#ground.position.z = (bounds.z0 + bounds.z1) / 2;
+    this.#framing = active ? this.#openBounds() : null;
     for (const node of this.#nodes.values()) node.setCeilingsVisible(!active);
-    this.#camera.near = active ? 1 : 0.08;
-    this.#camera.far = active ? radius * 8 + 100 : 220;
+    this.#ground.visible = active;
+    this.#camera.near = 0.08;
+    this.#camera.far = 220;
+    if (active) this.#frameOverview();
     this.#updateProjection();
-    if (active) this.#lights.coverBuilding(bounds);
+    this.#labelOverview();
     this.#placeMarker();
     this.#planHalls();
+  }
+
+  /** Fits the ground, the light and the depth range to the open halls. */
+  #frameOverview(): void {
+    const bounds = this.#openBounds();
+    const radius = Math.hypot(bounds.x1 - bounds.x0, bounds.z1 - bounds.z0);
+    this.#ground.scale.setScalar(radius * 2.4);
+    this.#ground.position.x = (bounds.x0 + bounds.x1) / 2;
+    this.#ground.position.z = (bounds.z0 + bounds.z1) / 2;
+    this.#camera.near = 1;
+    this.#camera.far = radius * 8 + 100;
+    this.#lights.coverBuilding(bounds);
+  }
+
+  #labelOverview(): void {
+    if (this.#labels) {
+      this.#scene.remove(this.#labels);
+      this.#labels.dispose();
+      this.#labels = null;
+    }
+    if (!this.#overview || !this.#museum) return;
+    const { x0, x1, z0, z1 } = this.#openBounds();
+    this.#labels = new OverviewLabels(this.#museum, this.#theme, Math.max(24, Math.hypot(x1 - x0, z1 - z0)));
+    this.#scene.add(this.#labels);
   }
 
   /** Chooses the halls to build and drops the ones that are far away. */
@@ -643,6 +719,16 @@ export class MuseumRenderer {
     this.#nodes.set(id, node);
     this.#scene.add(node);
     this.#lights.requestShadowUpdate();
+  }
+
+  /** One hall per frame inside; from above as many as fit into a short pause. */
+  #buildSomePending(): void {
+    const start = performance.now();
+    do {
+      const next = this.#pending.shift();
+      if (next === undefined) return;
+      this.#buildHall(next);
+    } while (this.#overview && performance.now() - start < 12);
   }
 
   #buildAllPending(): void {
@@ -741,7 +827,7 @@ export class MuseumRenderer {
     const width = this.#size.width;
     const height = this.#size.height;
     const { right, bottom } = this.#insets;
-    if (!this.#recorder && (right > 0 || bottom > 0)) {
+    if (!this.#recorder && (right !== 0 || bottom !== 0)) {
       this.#camera.setViewOffset(width, height, right / 2, bottom / 2, width, height);
     } else {
       this.#camera.clearViewOffset();
