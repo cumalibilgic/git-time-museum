@@ -2,7 +2,7 @@ import { findMajorCommits, summarizeCommit, type Timeline } from '@git-time-muse
 import { EYE_HEIGHT, type Pose } from '../camera/cameraRig.ts';
 import { localPose } from '../camera/viewpoints.ts';
 import { museumAt, type HallState } from '../layout/museumState.ts';
-import type { MuseumPlan } from '../layout/plan.ts';
+import { slotPosition, type MuseumPlan } from '../layout/plan.ts';
 import { plural } from '../../timeline/format.ts';
 
 export interface TourCard {
@@ -77,35 +77,46 @@ function stageFor(plan: MuseumPlan, timeline: Timeline, index: number): HallStat
   return best;
 }
 
-/** Slow movements that stay on the free floor of the hall. */
-function cameraFor(stage: HallState, variant: number): { from: Pose; to: Pose } {
+/**
+ * A slow movement towards what the commit changed. The camera stands on the free
+ * floor opposite the changed exhibits, or walks in through the door when the
+ * change is spread over the whole hall.
+ */
+export function cameraFor(stage: HallState, wasOpen: boolean): { from: Pose; to: Pose } {
   const { hall, openDepth } = stage;
-  const first = hall.lobby + 0.2;
-  const end = Math.max(first + 0.6, openDepth - 3.2);
-  const pose = (side: number, depth: number, height: number, yaw: number, pitch: number) =>
-    localPose(hall, side, depth, height, yaw, pitch);
-  switch (variant % 4) {
-    case 0:
-      return {
-        from: pose(0.9, 1.4, EYE_HEIGHT, 0.1, 0),
-        to: pose(0.2, Math.max(2.4, first - 1), EYE_HEIGHT, 0.02, 0),
-      };
-    case 1:
-      return {
-        from: pose(2.6, first, 1.5, 0.78, 0.01),
-        to: pose(2.2, Math.min(end, first + 3.4), 1.6, 0.98, 0.01),
-      };
-    case 2:
-      return {
-        from: pose(-1.6, 1, 2.3, -0.52, -0.05),
-        to: pose(-0.8, Math.max(2, first - 1.6), 1.8, -0.64, -0.02),
-      };
-    default:
-      return {
-        from: pose(-2.6, first, 1.5, -0.8, 0.01),
-        to: pose(-2.2, Math.min(end, first + 3.4), 1.6, -1, 0.01),
-      };
+  const changed = [
+    ...stage.exhibits.filter((exhibit) => exhibit.status !== 'steady'),
+    ...stage.departed,
+  ].map((exhibit) => slotPosition(hall, exhibit.slot));
+  const nearest = 1;
+  const farthest = Math.max(nearest + 0.6, openDepth - 1.6);
+  const within = (depth: number): number => Math.min(farthest, Math.max(nearest, depth));
+  const right = changed.filter(({ side }) => side > 0);
+  const left = changed.filter(({ side }) => side < 0);
+  const main = right.length > left.length ? right : left;
+  const isWide = changed.length === 0 || (changed.length > 4 && Math.min(left.length, right.length) > 1);
+  if (isWide) {
+    const start = hall.parentId !== null && wasOpen ? -1 : nearest;
+    return {
+      from: localPose(hall, start < 0 ? 0 : 0.8, start, EYE_HEIGHT, start < 0 ? 0 : 0.08, 0.02),
+      to: localPose(hall, 0.2, within(hall.lobby * 0.72), 1.72, 0.01, 0),
+    };
   }
+  const wall = main[0]?.side ?? 0;
+  const middle = main.reduce((sum, { depth }) => sum + depth, 0) / main.length;
+  const spread = Math.max(...main.map(({ depth }) => Math.abs(depth - middle)));
+  // Looks along the wall at an angle, so that neighbours give a sense of depth.
+  const view = (depth: number, across: number, height: number, aim: number): Pose => {
+    const side = -Math.sign(wall) * across;
+    const from = within(depth);
+    const yaw = -Math.atan2(wall - side, aim - from);
+    return localPose(hall, side, from, height, yaw, -0.03);
+  };
+  const reach = 3.4 + spread;
+  return {
+    from: view(middle - reach - 1, Math.min(2.4, hall.width / 2 - 2.2), 1.58, middle + 0.4),
+    to: view(middle - reach + 1.1, Math.min(1.5, hall.width / 2 - 2.2), 1.66, middle),
+  };
 }
 
 /** Builds the tour from recorded commits only; nothing is invented for effect. */
@@ -130,15 +141,17 @@ export function createTour(plan: MuseumPlan, timeline: Timeline, options: TourOp
       },
     },
   ];
-  chooseTourCommits(timeline, options.stops).forEach((index, position) => {
+  chooseTourCommits(timeline, options.stops).forEach((index) => {
     const stage = stageFor(plan, timeline, index);
+    const wasOpen = museumAt(plan, timeline.snapshot(index - 1)).halls.has(stage.hall.id);
     const isMerge = (timeline.history.commits[index]?.parents.length ?? 0) > 1;
     shots.push({
       seconds: options.secondsPerShot,
       hallId: stage.hall.id,
-      startCommit: index - 1,
+      // A hall that this commit creates cannot be shown one commit earlier.
+      startCommit: wasOpen ? index - 1 : index,
       commitIndex: index,
-      camera: cameraFor(stage, position),
+      camera: cameraFor(stage, wasOpen),
       card: {
         eyebrow: `${isMerge ? 'Merge' : 'Commit'} ${index + 1} of ${timeline.length}`,
         commitIndex: index,

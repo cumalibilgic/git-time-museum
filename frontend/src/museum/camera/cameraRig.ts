@@ -10,7 +10,9 @@ export interface Pose {
 
 export const EYE_HEIGHT = 1.68;
 const PITCH_LIMIT = 1.05;
-const LOOK_AHEAD = 2.6;
+const LOOK_AHEAD = 3;
+/** Stiffness of the critically damped turn of the head, per second. */
+const TURN_RATE = 5.6;
 
 /** Yaw of a direction; zero looks along -Z and positive values turn left. */
 export function yawTowards(from: Point, to: Point): number {
@@ -24,12 +26,17 @@ export function shortestAngle(from: number, to: number): number {
   return difference;
 }
 
-/** Slow start and stop with constant speed in between. */
-export function easeTravel(t: number, ramp = 0.28): number {
+/**
+ * Slow start and stop with constant speed in between. The speed itself changes
+ * smoothly, so neither the start nor the stop is felt as a jolt.
+ */
+export function easeTravel(t: number, ramp = 0.34): number {
   const clamped = Math.min(1, Math.max(0, t));
   const peak = 1 / (1 - ramp);
-  if (clamped < ramp) return (peak * clamped * clamped) / (2 * ramp);
-  if (clamped > 1 - ramp) return 1 - (peak * (1 - clamped) ** 2) / (2 * ramp);
+  // Distance covered while the speed follows a smoothstep from zero to its peak.
+  const during = (part: number): number => peak * ramp * (part ** 3 - part ** 4 / 2);
+  if (clamped < ramp) return during(clamped / ramp);
+  if (clamped > 1 - ramp) return 1 - during((1 - clamped) / ramp);
   return peak * (clamped - ramp / 2);
 }
 
@@ -47,6 +54,8 @@ interface Journey {
 export class CameraRig {
   #pose: Pose = { x: 0, y: EYE_HEIGHT, z: 0, yaw: 0, pitch: 0 };
   #journey: Journey | null = null;
+  #yawSpeed = 0;
+  #pitchSpeed = 0;
 
   get pose(): Pose {
     return this.#pose;
@@ -57,12 +66,13 @@ export class CameraRig {
   }
 
   jumpTo(pose: Pose): void {
-    this.#journey = null;
+    this.stop();
     this.#pose = pose;
   }
 
   stop(): void {
     this.#journey = null;
+    this.#yawSpeed = this.#pitchSpeed = 0;
   }
 
   moveTo(point: Point): void {
@@ -90,7 +100,7 @@ export class CameraRig {
       points,
       lengths,
       total,
-      duration: Math.min(9, Math.max(1.1, 0.7 + total / 6)),
+      duration: Math.min(12, Math.max(1.3, 0.9 + total / 5.4)),
       endYaw,
       endPitch,
       elapsed: 0,
@@ -115,15 +125,31 @@ export class CameraRig {
     // Turn towards the destination during the last metres of the walk.
     const arrival = journey.total < 0.5 ? 1 : Math.max(0, 1 - remaining / 3.2);
     const target = along + shortestAngle(along, journey.endYaw) * arrival * arrival * (3 - 2 * arrival);
-    const follow = 1 - Math.exp(-seconds * 4.2);
     const { yaw, pitch } = this.#pose;
-    const turn = shortestAngle(yaw, target) * follow;
-    const tilt = (journey.endPitch * arrival - pitch) * follow;
-    this.#pose = { ...position, y: EYE_HEIGHT, yaw: yaw + turn, pitch: pitch + tilt };
-
-    if (t >= 1 && Math.abs(turn) < 0.0004 && Math.abs(tilt) < 0.0004) this.#journey = null;
+    const turn = shortestAngle(yaw, target);
+    const tilt = journey.endPitch * arrival - pitch;
+    if (t >= 1 && Math.abs(turn) < 0.002 && Math.abs(this.#yawSpeed) < 0.01 && Math.abs(tilt) < 0.002) {
+      this.jumpTo({ ...position, y: EYE_HEIGHT, yaw: journey.endYaw, pitch: journey.endPitch });
+      return true;
+    }
+    const nextYaw = follow(turn, this.#yawSpeed, seconds);
+    const nextPitch = follow(tilt, this.#pitchSpeed, seconds);
+    this.#yawSpeed = nextYaw.speed;
+    this.#pitchSpeed = nextPitch.speed;
+    this.#pose = { ...position, y: EYE_HEIGHT, yaw: yaw + nextYaw.step, pitch: pitch + nextPitch.step };
     return true;
   }
+}
+
+/**
+ * One exact step of a critically damped spring: it speeds up and slows down, never
+ * overshoots, and behaves the same at every frame rate.
+ */
+function follow(difference: number, speed: number, seconds: number): { step: number; speed: number } {
+  const decay = Math.exp(-TURN_RATE * seconds);
+  const drive = speed - TURN_RATE * difference;
+  const left = (-difference + drive * seconds) * decay;
+  return { step: difference + left, speed: (speed - TURN_RATE * drive * seconds) * decay };
 }
 
 function pointAt(journey: Journey, distance: number): Point {

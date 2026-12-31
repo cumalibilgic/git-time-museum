@@ -26,6 +26,8 @@ describe('tour script', () => {
       if (!shot.camera) continue;
       const state = museumAt(plan, timeline.snapshot(shot.commitIndex));
       expect(state.halls.has(shot.hallId)).toBe(true);
+      // The first moment of a shot must not show the ground beside a missing hall.
+      expect(museumAt(plan, timeline.snapshot(shot.startCommit)).halls.has(shot.hallId)).toBe(true);
       const areas = walkableAreas(state);
       expect(isWalkable(areas, shot.camera.from), shot.hallId).toBe(true);
       expect(isWalkable(areas, shot.camera.to), shot.hallId).toBe(true);
