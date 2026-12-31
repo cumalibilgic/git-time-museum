@@ -10,6 +10,7 @@ import { tileableNoise } from '../src/museum/materials/noise.ts';
 import { fitText } from '../src/museum/text.ts';
 import { densityBars } from '../src/timeline/density.ts';
 import { formatDate } from '../src/timeline/format.ts';
+import { describeSize, nextMajor } from '../src/timeline/events.ts';
 import { nextPlaybackStep } from '../src/timeline/playback.ts';
 
 describe('timeline helpers', () => {
@@ -35,6 +36,20 @@ describe('timeline helpers', () => {
     expect(Math.max(...bars.map((bar) => bar.peak))).toBe(3);
     expect(bars.filter((bar) => bar.hasMerge)).toHaveLength(1);
     expect(bars.at(-1)?.hasMajor).toBe(true);
+  });
+
+  it('finds the nearest large commit in both directions', () => {
+    const major = new Set([3, 9, 14]);
+    expect(nextMajor(major, 9, 1)).toBe(14);
+    expect(nextMajor(major, 9, -1)).toBe(3);
+    expect(nextMajor(major, 14, 1)).toBeNull();
+  });
+
+  it('describes the character of a commit only when its changes are complete', () => {
+    const changes = [add('a'), add('b'), add('c')];
+    expect(describeSize(commit('a', changes))).toBe('3 files changed, mostly new files');
+    expect(describeSize({ ...commit('a', changes), detail: 'partial' })).toBe('3 files changed');
+    expect(describeSize({ ...commit('a', []), detail: 'unknown' })).toMatch(/not available/);
   });
 
   it('formats dates independently of the time zone of the reader', () => {

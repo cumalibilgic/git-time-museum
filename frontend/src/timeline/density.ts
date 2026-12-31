@@ -7,6 +7,8 @@ export interface DensityBar {
   readonly to: number;
   /** Largest number of changed files in one commit of the bar. */
   readonly peak: number;
+  /** The commit with that many files; its kind of change colours the bar. */
+  readonly largest: number;
   readonly hasMerge: boolean;
   readonly hasMajor: boolean;
 }
@@ -22,9 +24,12 @@ export function densityBars(
   const bars: { -readonly [Key in keyof DensityBar]: DensityBar[Key] }[] = [];
   history.commits.forEach((commit, index) => {
     const bucket = bucketOf(index, total, count);
-    const bar = (bars[bucket] ??= { from: index, to: index, peak: 0, hasMerge: false, hasMajor: false });
+    const bar = (bars[bucket] ??= { from: index, to: index, peak: 0, largest: index, hasMerge: false, hasMajor: false });
     bar.to = index;
-    bar.peak = Math.max(bar.peak, commit.changes.length);
+    if (commit.changes.length > bar.peak) {
+      bar.peak = commit.changes.length;
+      bar.largest = index;
+    }
     bar.hasMerge ||= commit.parents.length > 1;
     bar.hasMajor ||= major.has(index);
   });
