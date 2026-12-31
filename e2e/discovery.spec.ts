@@ -1,6 +1,56 @@
 import { expect, test } from '@playwright/test';
 import { MuseumApp } from './museum.ts';
 
+test('a file is found by its path and opened in its hall', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog', { name: 'Find a file' });
+  await expect(dialog.getByRole('searchbox')).toBeFocused();
+  await dialog.getByRole('searchbox').fill('api/server');
+  await page.keyboard.press('Enter');
+  await expect(dialog).toBeHidden();
+  await expect(app.panel.getByRole('heading', { name: 'server.py' })).toBeVisible();
+  await expect(app.museum).toHaveAttribute('data-hall', 'api');
+  await expect(app.museum).toHaveAttribute('data-commit', '21');
+});
+
+test('a removed file leads to the last commit that has it', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  await page.getByRole('button', { name: 'Find a file' }).click();
+  await page.getByRole('searchbox').fill('depthMap.ts');
+  const result = page.getByRole('dialog').getByRole('button', { name: /Removed in commit/ });
+  await result.first().click();
+  await expect(app.museum).toHaveAttribute('data-commit', '17');
+  await expect(app.panel.getByRole('heading', { name: 'depthMap.ts' })).toBeVisible();
+  await expect(app.panel.getByRole('button', { name: 'Focus Exhibit' })).toBeVisible();
+
+  // One commit later the panel says what happened and offers the way back.
+  await page.getByRole('button', { name: 'Next commit' }).click();
+  await expect(app.panel).toContainText('Removed by the selected commit');
+  await app.panel.getByRole('button', { name: 'Visit before the removal' }).click();
+  await expect(app.museum).toHaveAttribute('data-commit', '17');
+});
+
+test('hidden names stay hidden in the search', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  await page.getByRole('button', { name: 'View settings' }).click();
+  await page.getByLabel(/Hide names/).check();
+  await page.getByRole('button', { name: 'Find a file' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('searchbox').fill('server');
+  await expect(dialog).toContainText('No file of the loaded history fits');
+  await dialog.getByRole('searchbox').fill('exhibit');
+  await expect(dialog.getByRole('button', { name: /^Exhibit/ }).first()).toBeVisible();
+  await expect(dialog).not.toContainText('server');
+  await dialog.getByRole('button', { name: 'Commits' }).click();
+  await dialog.getByRole('searchbox').fill('');
+  await expect(dialog.getByRole('button', { name: /^Commit 22/ })).toBeVisible();
+  await expect(dialog).not.toContainText('stable release');
+});
+
 test('large changes are one key apart', async ({ page }) => {
   const app = new MuseumApp(page);
   await app.openDemo();

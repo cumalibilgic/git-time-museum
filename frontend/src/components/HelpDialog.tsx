@@ -11,6 +11,7 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   [', and .', 'Previous or next commit'],
   ['Home and End', 'First or latest commit'],
   ['Page Up / Page Down', 'Previous or next large change'],
+  ['/ or Ctrl K', 'Find a file or a commit'],
   ['R', 'Reset camera'],
   ['F', 'Focus the selected exhibit'],
   ['O', 'Show the whole building; drag to turn it'],

@@ -69,6 +69,12 @@ export class Timeline {
     return this.history.commits.length;
   }
 
+  /** A file by the id of its life, however often it was moved. */
+  life(id: string): FileLife | undefined {
+    const life = this.lives[Number(id.slice(1))];
+    return life?.id === id ? life : undefined;
+  }
+
   clamp(index: number): number {
     return Math.max(0, Math.min(this.length - 1, Math.round(index)));
   }

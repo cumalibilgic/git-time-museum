@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { classifyFile, type FileState } from '@git-time-museum/shared';
 import type { HallState } from '../museum/layout/museumState.ts';
 import type { MuseumScene } from '../museum/scene/museumScene.ts';
@@ -44,6 +44,14 @@ function HallSection({ scene, state, selected, isCurrent, onSelect }: HallSectio
   const [isOpen, setIsOpen] = useState<boolean | null>(null);
   const { hall, exhibits, archived, departed } = state;
   const { texts } = scene;
+  const holdsSelection = selected !== null && scene.state.exhibits.get(selected)?.hallId === hall.id;
+  // A new selection, for example from the search, opens its hall once.
+  const [shownSelection, setShownSelection] = useState<string | null>(null);
+  if (holdsSelection && shownSelection !== selected) {
+    setShownSelection(selected);
+    setIsOpen(true);
+  }
+  const reveal = useCallback((tile: HTMLButtonElement | null) => tile?.scrollIntoView({ block: 'nearest' }), []);
   const open = isOpen ?? (isCurrent || scene.state.exhibits.size <= 200);
   return (
     <details
@@ -64,6 +72,7 @@ function HallSection({ scene, state, selected, isCurrent, onSelect }: HallSectio
               <button
                 type="button"
                 className="exhibit-tile"
+                ref={exhibit.id === selected ? reveal : undefined}
                 aria-pressed={exhibit.id === selected}
                 onClick={() => {
                   onSelect(exhibit.id);

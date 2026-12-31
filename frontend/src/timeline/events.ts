@@ -1,4 +1,4 @@
-import { natureOf, type CommitNature, type CommitRecord } from '@git-time-museum/shared';
+import { natureOf, type CommitNature, type CommitRecord, type FileEvent } from '@git-time-museum/shared';
 import { plural } from './format.ts';
 
 const NATURE_LABELS: Readonly<Record<CommitNature, string>> = {
@@ -17,6 +17,13 @@ export function describeSize(commit: CommitRecord): string {
   const files = `${plural(length, 'file')} changed`;
   return length < 3 || commit.detail !== 'complete' ? files : `${files}, ${NATURE_LABELS[natureOf(commit)]}`;
 }
+
+export const EVENT_LABELS: Readonly<Record<FileEvent['kind'], string>> = {
+  added: 'Added',
+  modified: 'Changed',
+  renamed: 'Moved',
+  deleted: 'Removed',
+};
 
 /** The nearest large commit before (-1) or after (1) the selected one. */
 export function nextMajor(major: ReadonlySet<number>, index: number, direction: -1 | 1): number | null {
