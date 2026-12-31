@@ -24,7 +24,7 @@ function isBusy({ target, code }: KeyboardEvent): boolean {
 }
 
 export interface ShortcutHandlers {
-  /** Actions by `KeyboardEvent.code`. */
+  /** Actions by `KeyboardEvent.code`, and `Search` and `Help` by their signs. */
   readonly actions: Readonly<Record<string, () => void>>;
   readonly onWalk: (input: WalkInput) => void;
   readonly canWalk: boolean;
@@ -53,6 +53,15 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
       publish(false);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
+      // These are letters and signs, which other keyboards have in other places.
+      const isSearch = (event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k';
+      const sign = isSearch || event.key === '/' ? 'Search' : event.key === '?' ? 'Help' : null;
+      const open = sign && latest.current.actions[sign];
+      if (open && !isBusy(event)) {
+        event.preventDefault();
+        open();
+        return;
+      }
       if (event.ctrlKey || event.metaKey || event.altKey || isBusy(event)) return;
       if (latest.current.canWalk && event.code in WALK_KEYS) {
         event.preventDefault();

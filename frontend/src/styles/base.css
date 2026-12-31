@@ -309,6 +309,14 @@ input[aria-invalid='true'] {
   box-shadow: inset 3px 0 var(--modified);
 }
 
+.badge--removed {
+  box-shadow: inset 3px 0 var(--departed);
+}
+
+.badge--future {
+  box-shadow: inset 3px 0 var(--ink-faint);
+}
+
 .badge--renamed {
   box-shadow: inset 3px 0 var(--renamed);
 }
@@ -349,6 +357,25 @@ input[aria-invalid='true'] {
 
 .dialog__header h2 {
   font-size: 1.55rem;
+}
+
+.search {
+  display: grid;
+  gap: 14px;
+}
+
+.search .commit-list {
+  max-height: min(420px, 48dvh);
+}
+
+.choice__path {
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+}
+
+.choice .badge {
+  margin-inline-start: 8px;
+  font-weight: 400;
 }
 
 .form {

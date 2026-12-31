@@ -7,3 +7,4 @@ export * from './mainline.ts';
 export * from './model.ts';
 export * from './paths.ts';
 export * from './timeline.ts';
+export * from './search.ts';

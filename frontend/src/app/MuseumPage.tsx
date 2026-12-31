@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CommitCard } from '../components/CommitCard.tsx';
-import { CommitPicker } from '../components/CommitPicker.tsx';
 import { ErrorNotice } from '../components/ErrorNotice.tsx';
 import { EvolutionPanel } from '../components/EvolutionPanel.tsx';
 import { ExhibitDetails } from '../components/ExhibitDetails.tsx';
@@ -9,11 +8,13 @@ import { HelpDialog } from '../components/HelpDialog.tsx';
 import { Icon } from '../components/Icon.tsx';
 import { ListView } from '../components/ListView.tsx';
 import { MuseumMap } from '../components/MuseumMap.tsx';
+import { SearchDialog, type SearchScope } from '../components/SearchDialog.tsx';
 import { SettingsMenu, type ViewSettings } from '../components/SettingsMenu.tsx';
 import { ShareDialog } from '../components/ShareDialog.tsx';
 import { SourcePanel } from '../components/SourcePanel.tsx';
 import { TimelineBar } from '../components/TimelineBar.tsx';
 import { WalkPad } from '../components/WalkPad.tsx';
+import { folderOf, standingAt, visitIndex } from '@git-time-museum/shared';
 import { createScene, type MuseumModel } from '../data/museumModel.ts';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import type { Stage } from '../hooks/useMuseumStage.ts';
@@ -28,7 +29,7 @@ import { plural } from '../timeline/format.ts';
 import { CameraChannel } from './cameraFeed.ts';
 
 type PanelTab = 'museum' | 'exhibit' | 'evolution' | 'source';
-type OpenDialog = 'none' | 'share' | 'help' | 'commits';
+type OpenDialog = 'none' | 'share' | 'help' | 'search';
 
 const TABS: readonly (readonly [PanelTab, string])[] = [
   ['museum', 'Museum'],
@@ -64,6 +65,9 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isInterfaceHidden, setIsInterfaceHidden] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>('none');
+  const [searchScope, setSearchScope] = useState<SearchScope>('files');
+  /** An exhibit to walk to as soon as the museum shows its commit. */
+  const destination = useRef<string | null>(null);
   const [settings, setSettings] = useState<ViewSettings>({
     showHighlights: true,
     privateNames: false,
@@ -75,6 +79,7 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
   const has3D = stage.status === 'ready' || stage.status === 'checking';
   const isList = prefersList || !has3D;
   const scene = useMemo(() => createScene(model, index, privateNames), [model, index, privateNames]);
+  const selectedLife = selected === null ? undefined : timeline.life(selected);
   const exhibit = selected === null ? undefined : scene.state.exhibits.get(selected);
 
   const selectCommit = useCallback(
@@ -106,6 +111,9 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
   }, [handlers, channel, canvas]);
   useEffect(() => {
     renderer?.setScene(scene);
+    const target = destination.current;
+    destination.current = null;
+    if (target !== null) renderer?.focusExhibit(target);
   }, [renderer, scene]);
   useEffect(() => {
     renderer?.setSelected(isTouring ? null : (exhibit?.id ?? null));
@@ -136,6 +144,33 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
     },
     [renderer],
   );
+  /** Shows a file wherever and whenever it exists. */
+  const visitFile = (id: string): void => {
+    const life = timeline.life(id);
+    if (!life) return;
+    playback.pause();
+    const target = visitIndex(life, index);
+    setSelected(id);
+    setTab('exhibit');
+    setIsPanelOpen(true);
+    setDialog('none');
+    if (target !== index) {
+      destination.current = id;
+      selectCommit(target);
+    } else if (scene.state.exhibits.has(id)) {
+      renderer?.focusExhibit(id);
+    } else {
+      // The archive holds files that have no place of their own in the hall.
+      const hall = model.plan.hallFor(folderOf(standingAt(life, index).span.path));
+      if (scene.state.halls.has(hall)) goToHall(hall);
+      setIsPanelOpen(true);
+    }
+  };
+  const openSearch = (scope: SearchScope): void => {
+    setSearchScope(scope);
+    setIsMenuOpen(false);
+    setDialog('search');
+  };
   const onSceneClick = useCallback(
     (clientX: number, clientY: number) => {
       const target = renderer?.pickAt(clientX, clientY);
@@ -205,6 +240,8 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
           End: () => { step(timeline.length - 1); },
           PageUp: () => { jumpToMajor(-1); },
           PageDown: () => { jumpToMajor(1); },
+          Search: () => { openSearch('files'); },
+          Help: () => { setDialog('help'); },
           KeyR: () => renderer?.resetCamera(),
           KeyF: focus,
           KeyO: () => renderer?.showOverview(),
@@ -252,6 +289,9 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
             </select>
           </label>
           <div className="top-bar__actions">
+            <button type="button" className="search-button" aria-label="Find a file" title="Find a file or a commit (/)" onClick={() => { openSearch('files'); }}>
+              <Icon name="search" /> <span>Find a file</span> <kbd aria-hidden="true">/</kbd>
+            </button>
             <button type="button" className="button button--quiet" aria-label="Cinematic Tour" disabled={!renderer} onClick={startTour}>
               <Icon name="film" /> <span>Cinematic Tour</span>
             </button>
@@ -336,14 +376,15 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
               </>
             )}
             {tab === 'exhibit' &&
-              (exhibit ? (
-                <ExhibitDetails model={model} index={index} exhibit={exhibit} texts={scene.texts} privateNames={privateNames} onFocus={isList ? undefined : focus} onSelectCommit={step} />
+              (selectedLife ? (
+                <ExhibitDetails model={model} index={index} life={selectedLife} exhibit={exhibit} texts={scene.texts} privateNames={privateNames} onFocus={isList ? undefined : focus} onSelectCommit={step} onVisit={() => { visitFile(selectedLife.id); }} />
               ) : (
-                <p className="hint">
-                  {selected === null
-                    ? 'Select an exhibit to see its history.'
-                    : 'The selected file does not exist at this commit.'}
-                </p>
+                <div className="empty">
+                  <p>Select an exhibit to see every commit that changed it.</p>
+                  <button type="button" className="button" onClick={() => { openSearch('files'); }}>
+                    <Icon name="search" /> Find a file
+                  </button>
+                </div>
               ))}
             {tab === 'evolution' && <EvolutionPanel model={model} index={index} privateNames={privateNames} onSelect={step} />}
             {tab === 'source' && <SourcePanel history={history} scene={scene} privateNames={privateNames} onLoadOlder={onLoadOlder} />}
@@ -352,7 +393,7 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
       )}
 
       {!isInterfaceHidden && !isTouring && (
-        <TimelineBar model={model} index={index} playback={playback} privateNames={privateNames} onSelect={selectCommit} onFindCommit={() => { setDialog('commits'); }} />
+        <TimelineBar model={model} index={index} playback={playback} privateNames={privateNames} onSelect={selectCommit} onFindCommit={() => { openSearch('commits'); }} />
       )}
 
       {tour.state.mode === 'tour' && (
@@ -416,12 +457,17 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
         />
       )}
       {dialog === 'help' && <HelpDialog onClose={() => { setDialog('none'); }} />}
-      {dialog === 'commits' && (
-        <CommitPicker
+      {dialog === 'search' && (
+        <SearchDialog
           model={model}
           index={index}
+          texts={scene.texts}
+          scope={searchScope}
+          privateNames={privateNames}
+          onScope={setSearchScope}
           onClose={() => { setDialog('none'); }}
-          onSelect={(target) => {
+          onSelectFile={visitFile}
+          onSelectCommit={(target) => {
             step(target);
             setDialog('none');
           }}
