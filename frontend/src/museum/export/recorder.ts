@@ -27,11 +27,11 @@ export class CanvasRecorder {
   readonly #chunks: Blob[] = [];
   readonly #result: Promise<Blob>;
 
-  constructor(canvas: HTMLCanvasElement, format: VideoFormat) {
+  constructor(canvas: HTMLCanvasElement, format: VideoFormat, bitsPerSecond: number) {
     this.#stream = canvas.captureStream(FRAME_RATE);
     this.#recorder = new MediaRecorder(this.#stream, {
       mimeType: format.mimeType,
-      videoBitsPerSecond: 10_000_000,
+      videoBitsPerSecond: bitsPerSecond,
     });
     this.#result = new Promise((resolve, reject) => {
       this.#recorder.ondataavailable = (event) => {

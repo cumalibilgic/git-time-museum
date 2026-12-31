@@ -95,7 +95,7 @@ export function MuseumPage({ model, stage, canvas, startInList, startWithIntrodu
     [timeline],
   );
   const playback = usePlayback(index, timeline.length, selectCommit);
-  const tour = useTour({ model, renderer, reducedMotion, privateNames, onCommit: selectCommit });
+  const tour = useTour({ model, renderer, reducedMotion, privateNames, quality: stage.quality, onCommit: selectCommit });
   const isTouring = tour.state.mode !== 'idle';
 
   // --- renderer synchronisation ---
@@ -489,6 +489,9 @@ export function MuseumPage({ model, stage, canvas, startInList, startWithIntrodu
           model={model}
           index={index}
           renderer={renderer}
+          exhibit={exhibit}
+          currentHall={currentHall}
+          quality={stage.quality}
           privateNames={privateNames}
           onPrivateNames={(enabled) => { setSettings({ ...settings, privateNames: enabled }); }}
           onRecord={() => {

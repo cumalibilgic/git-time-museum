@@ -4,6 +4,7 @@ import type { MuseumRenderer } from '../museum/MuseumRenderer.ts';
 import { drawCaption } from '../museum/export/caption.ts';
 import { downloadBlob, safeFileName } from '../museum/export/download.ts';
 import { CanvasRecorder, findVideoFormat } from '../museum/export/recorder.ts';
+import type { QualityLevel } from '../museum/quality.ts';
 import { STONE_THEME } from '../museum/theme.ts';
 import { TourPlayer } from '../museum/tour/tourPlayer.ts';
 import { createTour, FULL_TOUR, SHORT_TOUR, type TourShot } from '../museum/tour/tourScript.ts';
@@ -24,6 +25,7 @@ interface TourOptions {
   readonly renderer: MuseumRenderer | null;
   readonly reducedMotion: boolean;
   readonly privateNames: boolean;
+  readonly quality: QualityLevel;
   readonly onCommit: (index: number) => void;
 }
 
@@ -39,9 +41,14 @@ export interface Tour {
   readonly previewCanvas: HTMLCanvasElement | null;
 }
 
-const VIDEO = { width: 1280, height: 720 } as const;
+/** A larger video is recorded only where it does not cost frames. */
+const VIDEO = {
+  low: { width: 1280, height: 720, bitsPerSecond: 8_000_000 },
+  medium: { width: 1280, height: 720, bitsPerSecond: 10_000_000 },
+  high: { width: 1920, height: 1080, bitsPerSecond: 18_000_000 },
+} as const;
 
-export function useTour({ model, renderer, reducedMotion, privateNames, onCommit }: TourOptions): Tour {
+export function useTour({ model, renderer, reducedMotion, privateNames, quality, onCommit }: TourOptions): Tour {
   const [state, setState] = useState<TourState>({ mode: 'idle' });
   const [recordingError, setRecordingError] = useState<unknown>(null);
   const [previewCanvas, setPreviewCanvas] = useState<HTMLCanvasElement | null>(null);
@@ -95,9 +102,10 @@ export function useTour({ model, renderer, reducedMotion, privateNames, onCommit
     const format = findVideoFormat();
     if (!renderer || !format) return;
     setRecordingError(null);
+    const { width, height, bitsPerSecond } = VIDEO[quality];
     const canvas = document.createElement('canvas');
-    canvas.width = VIDEO.width;
-    canvas.height = VIDEO.height;
+    canvas.width = width;
+    canvas.height = height;
     const context = canvas.getContext('2d', { alpha: false });
     if (!context) {
       setRecordingError(new Error('The browser could not prepare the video.'));
@@ -106,12 +114,13 @@ export function useTour({ model, renderer, reducedMotion, privateNames, onCommit
     const shots = createTour(model.plan, model.timeline, SHORT_TOUR);
     let current: TourShot | null = null;
     try {
-      const recording = new CanvasRecorder(canvas, format);
+      const recording = new CanvasRecorder(canvas, format, bitsPerSecond);
       recorder.current = recording;
       renderer.setRecorder({
-        ...VIDEO,
+        width,
+        height,
         onFrame: (source) => {
-          context.drawImage(source, 0, 0, VIDEO.width, VIDEO.height);
+          context.drawImage(source, 0, 0, width, height);
           if (!current) return;
           const commit = model.history.commits[current.card.commitIndex];
           const isEnd = current.camera === null;
