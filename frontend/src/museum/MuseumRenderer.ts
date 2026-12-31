@@ -18,6 +18,7 @@ import { DIMENSIONS } from './layout/dimensions.ts';
 import { findRoute, locate, smoothRoute } from './layout/route.ts';
 import { isWalkable, moveWithin, walkableAreas } from './layout/walkable.ts';
 import { createEnvironment } from './lighting/environment.ts';
+import { ContactShadePass } from './lighting/contactShadePass.ts';
 import { LightRig } from './lighting/lightRig.ts';
 import { FloorReflection } from './materials/floorReflection.ts';
 import { createMaterialLibrary, type MaterialLibrary } from './materials/materialLibrary.ts';
@@ -70,7 +71,7 @@ export class MuseumRenderer {
   readonly #camera = new THREE.PerspectiveCamera(55, 1, 0.08, 220);
   readonly #rig = new CameraRig();
   readonly #lights: LightRig;
-  readonly #environment: THREE.Texture;
+  readonly #environment: THREE.WebGLRenderTarget;
   readonly #assets: ExhibitAssets;
   readonly #nodes = new Map<string, HallNode>();
   readonly #ground: THREE.Mesh<THREE.CircleGeometry, THREE.MeshStandardMaterial>;
@@ -78,6 +79,7 @@ export class MuseumRenderer {
   #materials: MaterialLibrary;
   #reflection: FloorReflection | null = null;
   #composer: EffectComposer | null = null;
+  #contactShade: ContactShadePass | null = null;
   #quality: QualityLevel;
   #automaticQuality: boolean;
   #museum: MuseumScene | null = null;
@@ -123,8 +125,8 @@ export class MuseumRenderer {
 
     this.#camera.rotation.order = 'YXZ';
     this.#environment = createEnvironment(this.#renderer, theme);
-    this.#scene.environment = this.#environment;
-    this.#scene.environmentIntensity = 0.66;
+    this.#scene.environment = this.#environment.texture;
+    this.#scene.environmentIntensity = 0.72;
     this.#scene.background = new THREE.Color(theme.light.night);
     this.#lights = new LightRig(theme);
     this.#assets = {
@@ -688,10 +690,18 @@ export class MuseumRenderer {
     }
     this.#disposeComposer();
     if (settings.postProcessing) {
-      const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+      const target = new THREE.WebGLRenderTarget(1, 1, {
+        type: THREE.HalfFloatType,
+        samples: 4,
+        ...(settings.contactShade ? { depthTexture: new THREE.DepthTexture(1, 1) } : {}),
+      });
       this.#composer = new EffectComposer(this.#renderer, target);
       this.#composer.addPass(new RenderPass(this.#scene, this.#camera));
-      this.#composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.2, 0.7, 1.05));
+      if (settings.contactShade) {
+        this.#contactShade = new ContactShadePass(this.#camera);
+        this.#composer.addPass(this.#contactShade);
+      }
+      this.#composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.1, 0.6, 1.25));
       this.#composer.addPass(new OutputPass());
     }
     this.#resizeBuffers(this.#size.width, this.#size.height, this.#pixelRatio());
@@ -701,6 +711,7 @@ export class MuseumRenderer {
     for (const pass of this.#composer?.passes ?? []) pass.dispose();
     this.#composer?.dispose();
     this.#composer = null;
+    this.#contactShade = null;
   }
 
   #pixelRatio(): number {
@@ -747,6 +758,7 @@ export class MuseumRenderer {
       this.#reflection.render(this.#renderer, this.#scene, this.#camera);
       for (const node of this.#nodes.values()) node.setFloorsVisible(true);
     }
+    if (this.#contactShade) this.#contactShade.reach = this.#overview ? 2.4 : 0.6;
     if (this.#composer) this.#composer.render();
     else this.#renderer.render(this.#scene, this.#camera);
     this.#recorder?.onFrame(this.#canvas);

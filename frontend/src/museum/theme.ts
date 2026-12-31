@@ -7,6 +7,7 @@ import type { FileKind } from '@git-time-museum/shared';
 export interface MuseumTheme {
   readonly name: string;
   readonly surfaces: {
+    readonly wall: string;
     readonly concrete: string;
     readonly floor: string;
     readonly ceiling: string;
@@ -39,21 +40,22 @@ export interface MuseumTheme {
 export const STONE_THEME: MuseumTheme = {
   name: 'stone',
   surfaces: {
-    concrete: '#cfcac0',
-    floor: '#b9b2a6',
-    ceiling: '#e9e5dc',
-    feature: '#2d3a3c',
-    metal: '#23282a',
-    wood: '#8a6040',
-    stone: '#ded8cc',
-    paper: '#f2ead9',
-    brass: '#b08a4e',
+    wall: '#e7dfd1',
+    concrete: '#cdc8be',
+    floor: '#867e71',
+    ceiling: '#f7f3ea',
+    feature: '#3a4647',
+    metal: '#3a4143',
+    wood: '#8f6847',
+    stone: '#d9d3c7',
+    paper: '#f4eee2',
+    brass: '#b3925c',
   },
   light: {
-    daylight: '#fff3e0',
+    daylight: '#fff1dc',
     spot: '#ffdcae',
     accent: '#35c9bd',
-    sky: '#dfeaf0',
+    sky: '#e3edf2',
     night: '#0d1213',
   },
   status: { added: '#35e0cf', modified: '#ffb454', renamed: '#8fb4ff', departed: '#ff6f5e' },

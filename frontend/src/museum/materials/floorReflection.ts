@@ -21,7 +21,10 @@ export class FloorReflection {
       minFilter: THREE.LinearMipmapLinearFilter,
     });
     this.#uniforms.reflectionMap.value = this.#target.texture;
-    floor.onBeforeCompile = (shader) => {
+    const compileFloor = floor.onBeforeCompile.bind(floor);
+    floor.customProgramCacheKey = () => 'reflecting-slabs';
+    floor.onBeforeCompile = (shader, renderer) => {
+      compileFloor(shader, renderer);
       Object.assign(shader.uniforms, this.#uniforms);
       shader.vertexShader = shader.vertexShader
         .replace(
@@ -44,8 +47,8 @@ export class FloorReflection {
         .replace(
           '#include <opaque_fragment>',
           `if (reflectionStrength > 0.0) {
-            vec2 mirrorUv = vReflection.xy / vReflection.w + (normal.xz - vec2(0.0)) * 0.004;
-            float level = 1.6 + roughnessFactor * 4.2;
+            vec2 mirrorUv = vReflection.xy / vReflection.w + (normal.xz) * 0.006;
+            float level = 1.1 + roughnessFactor * 4.6;
             vec2 texel = vec2(1.0) / vec2(textureSize(reflectionMap, 0)) * exp2(level) * 0.45;
             vec3 mirror = textureLod(reflectionMap, mirrorUv, level).rgb * 0.36
               + textureLod(reflectionMap, mirrorUv + vec2(texel.x, 0.0), level).rgb * 0.16
@@ -53,8 +56,9 @@ export class FloorReflection {
               + textureLod(reflectionMap, mirrorUv + vec2(0.0, texel.y), level).rgb * 0.16
               + textureLod(reflectionMap, mirrorUv - vec2(0.0, texel.y), level).rgb * 0.16;
             float facing = clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0);
-            float amount = mix(0.05, 0.62, pow(1.0 - facing, 3.2)) * reflectionStrength;
-            outgoingLight = mix(outgoingLight, min(mirror, vec3(2.5)), amount);
+            float polish = 1.0 - smoothstep(0.2, 0.75, roughnessFactor);
+            float amount = mix(0.07, 0.72, pow(1.0 - facing, 3.4)) * mix(0.55, 1.0, polish) * reflectionStrength;
+            outgoingLight = mix(outgoingLight, min(mirror, vec3(1.6)), amount);
           }
           #include <opaque_fragment>`,
         );

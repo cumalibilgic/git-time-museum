@@ -64,7 +64,8 @@ export class HallNode extends THREE.Group {
       this.#shells = corridor ? [room, corridor] : [room];
       for (const shell of this.#shells) {
         shell.ceiling.visible = this.#showCeilings;
-        this.add(shell.structure, shell.ceiling);
+        shell.outside.visible = !this.#showCeilings;
+        this.add(shell.structure, shell.ceiling, shell.outside);
       }
       changed = true;
     }
@@ -114,7 +115,10 @@ export class HallNode extends THREE.Group {
 
   setCeilingsVisible(visible: boolean): void {
     this.#showCeilings = visible;
-    for (const shell of this.#shells) shell.ceiling.visible = visible;
+    for (const shell of this.#shells) {
+      shell.ceiling.visible = visible;
+      shell.outside.visible = !visible;
+    }
     if (this.#chronograph) this.#chronograph.visible = visible;
   }
 
@@ -135,11 +139,12 @@ export class HallNode extends THREE.Group {
   }
 
   #clearShells(): void {
-    for (const { structure, ceiling } of this.#shells) {
+    for (const { structure, ceiling, outside } of this.#shells) {
       disposeSigns(structure);
       disposeGeometries(structure);
       disposeGeometries(ceiling);
-      this.remove(structure, ceiling);
+      disposeGeometries(outside);
+      this.remove(structure, ceiling, outside);
     }
     this.#shells = [];
   }
@@ -162,6 +167,6 @@ export class HallNode extends THREE.Group {
     this.#clearShells();
     this.#clearRelief();
     this.#clearField();
-    if (this.#chronograph) disposeGeometries(this.#chronograph);
+    this.#chronograph?.dispose();
   }
 }

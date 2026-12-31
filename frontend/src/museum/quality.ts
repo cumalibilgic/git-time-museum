@@ -5,6 +5,8 @@ export interface QualitySettings {
   readonly shadowMapSize: number;
   readonly reflections: boolean;
   readonly postProcessing: boolean;
+  /** Darkens corners and contact points, computed from the depth of the picture. */
+  readonly contactShade: boolean;
   readonly textureDetail: 256 | 512 | 1024;
   /** Halls closer than this are built around the visitor (metres). */
   readonly drawDistance: number;
@@ -16,6 +18,7 @@ export const QUALITY: Readonly<Record<QualityLevel, QualitySettings>> = {
     shadowMapSize: 0,
     reflections: false,
     postProcessing: false,
+    contactShade: false,
     textureDetail: 256,
     drawDistance: 18,
   },
@@ -24,6 +27,7 @@ export const QUALITY: Readonly<Record<QualityLevel, QualitySettings>> = {
     shadowMapSize: 2048,
     reflections: false,
     postProcessing: true,
+    contactShade: false,
     textureDetail: 512,
     drawDistance: 28,
   },
@@ -32,6 +36,7 @@ export const QUALITY: Readonly<Record<QualityLevel, QualitySettings>> = {
     shadowMapSize: 4096,
     reflections: true,
     postProcessing: true,
+    contactShade: true,
     textureDetail: 1024,
     drawDistance: 40,
   },

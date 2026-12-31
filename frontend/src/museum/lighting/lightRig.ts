@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { Rect } from '../layout/geometry.ts';
 import type { MuseumTheme } from '../theme.ts';
 
-const SUN_OFFSET = new THREE.Vector3(5.2, 15, 3.6);
+const SUN_OFFSET = new THREE.Vector3(6.4, 13, 4.4);
 const INTERIOR_REACH = 30;
+const FILL = 0.62;
 
 /**
  * Daylight falling through the laylights. One shadow map follows the visitor in
@@ -16,11 +17,11 @@ export class LightRig extends THREE.Group {
 
   constructor(theme: MuseumTheme) {
     super();
-    this.#fill = new THREE.HemisphereLight(theme.light.daylight, theme.surfaces.floor, 0.55);
-    this.#sun = new THREE.DirectionalLight(theme.light.daylight, 3.1);
+    this.#fill = new THREE.HemisphereLight(theme.light.sky, theme.surfaces.wall, FILL);
+    this.#sun = new THREE.DirectionalLight(theme.light.daylight, 3.3);
     this.#sun.shadow.bias = -0.0004;
     this.#sun.shadow.normalBias = 0.03;
-    this.#sun.shadow.radius = 3.5;
+    this.#sun.shadow.radius = 4;
     this.#sun.shadow.autoUpdate = false;
     this.add(this.#fill, this.#sun, this.#sun.target);
   }
@@ -29,7 +30,7 @@ export class LightRig extends THREE.Group {
     // Without shadows the sun would shine through walls, so it is switched off.
     this.#sun.visible = shadowMapSize > 0;
     this.#sun.castShadow = shadowMapSize > 0;
-    this.#fill.intensity = shadowMapSize > 0 ? 0.55 : 1.15;
+    this.#fill.intensity = shadowMapSize > 0 ? FILL : 1.25;
     this.#sun.shadow.mapSize.setScalar(shadowMapSize || 1);
     this.#sun.shadow.map?.dispose();
     this.#sun.shadow.map = null;

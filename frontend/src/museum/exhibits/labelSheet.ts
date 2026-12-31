@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FILE_KIND_LABELS } from '@git-time-museum/shared';
+import { extensionOf, FILE_KIND_LABELS } from '@git-time-museum/shared';
 import { canvasTexture, createCanvas } from '../materials/paintedTextures.ts';
 import type { LabelContent } from '../scene/museumScene.ts';
 import { fitText } from '../text.ts';
@@ -11,6 +11,36 @@ const COLUMNS = 2;
 
 export interface PlacedLabel extends LabelContent {
   readonly matrix: THREE.Matrix4;
+}
+
+/** Name, kind and a coloured tab with the extension of the file. */
+function paintPlate(
+  context: CanvasRenderingContext2D,
+  theme: MuseumTheme,
+  { title, kind }: LabelContent,
+  x: number,
+  y: number,
+): void {
+  const tab = 86;
+  context.fillStyle = theme.surfaces.paper;
+  context.fillRect(x, y, CELL.width, CELL.height);
+  context.fillStyle = theme.kinds[kind];
+  context.fillRect(x, y, tab, CELL.height);
+  context.textBaseline = 'middle';
+  const extension = extensionOf(title).slice(0, 5).toUpperCase();
+  if (extension) {
+    context.fillStyle = '#fff';
+    context.textAlign = 'center';
+    context.font = `500 ${extension.length > 3 ? 25 : 32}px ${theme.displayFont}`;
+    context.fillText(extension, x + tab / 2, y + CELL.height / 2 + 2);
+    context.textAlign = 'left';
+  }
+  context.fillStyle = theme.text.dark;
+  context.font = `500 50px ${theme.displayFont}`;
+  context.fillText(fitText(context, title, CELL.width - tab - 40), x + tab + 20, y + 51);
+  context.fillStyle = theme.text.muted;
+  context.font = `500 30px ${theme.displayFont}`;
+  context.fillText(FILE_KIND_LABELS[kind], x + tab + 21, y + 100);
 }
 
 /** All name plates of one hall, drawn into one texture and one mesh. */
@@ -30,17 +60,7 @@ export class LabelSheet extends THREE.Mesh<THREE.BufferGeometry, THREE.MeshStand
       const row = Math.floor(i / COLUMNS);
       const x = column * CELL.width;
       const y = row * CELL.height;
-      context.fillStyle = theme.surfaces.paper;
-      context.fillRect(x, y, CELL.width, CELL.height);
-      context.fillStyle = theme.kinds[label.kind];
-      context.fillRect(x, y, 12, CELL.height);
-      context.textBaseline = 'middle';
-      context.fillStyle = theme.text.dark;
-      context.font = `500 52px ${theme.displayFont}`;
-      context.fillText(fitText(context, label.title, CELL.width - 56), x + 32, y + 50);
-      context.fillStyle = theme.text.muted;
-      context.font = `500 29px ${theme.displayFont}`;
-      context.fillText(FILE_KIND_LABELS[label.kind], x + 33, y + 101);
+      paintPlate(context, theme, label, x, y);
 
       const base = positions.length / 3;
       normal.set(0, 0, 1).transformDirection(label.matrix);
