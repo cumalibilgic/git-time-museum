@@ -17,12 +17,15 @@ Klasörler salonlara, dosyalar sergilere dönüşür. Zaman çizelgesi bütün b
 istediğiniz commit'e geri götürür.
 
 - **Gerçek geçmiş.** Her salon, sergi ve işaret Git veya GitHub verisinden gelir.
-- **Zaman makinesi.** Geçmişi oynatın ya da bir commit'e atlayın. Eklenen,
-  değişen, taşınan ve silinen dosyalar salonda işaretlenir.
+- **Zaman makinesi.** Geçmişi oynatın ya da bir commit'e atlayın. Yeni sergiler
+  zeminden yükselir, silinenler zemine iner, taşınanlar havadan gidip gelir.
+- **Her dosyayı bulun.** Bütün geçmişteki dosya adlarında ve yollarında arayın;
+  çok önce taşınan veya silinen dosyalar da çıkar. Sonuçtan doğrudan sergiye gidin.
 - **Kendi repolarınız.** İzin verdiğiniz yerel klasörleri veya herkese açık bir
   GitHub adresini açın.
 - **Sinematik tur.** En büyük değişiklikler arasında bir kamera yolculuğu; 15
-  saniyelik WebM ya da MP4 videosu olarak da kaydedilir. Görüntüler PNG olarak indirilir.
+  saniyelik WebM ya da MP4 videosu olarak da kaydedilir. Görüntüler, bir
+  commit'in öncesi ve sonrası da dahil, PNG olarak indirilir.
 - **Erişilebilir.** Klavye, dokunmatik ekran, azaltılmış hareket ve WebGL
   olmayan tarayıcılar için eksiksiz liste görünümü.
 - **Gizli.** Bilgisayarınızda çalışır. Telemetri ve yükleme yoktur.
@@ -30,6 +33,7 @@ istediğiniz commit'e geri götürür.
 | | |
 | --- | --- |
 | ![Görsel dosyaları için çerçeveli tablolar bulunan salon](docs/images/hall.jpg) | ![Cam silindir içinde çift sarmal olarak bir Python dosyası](docs/images/exhibit.jpg) |
+| ![Arama, silinmiş bir dosyayı buluyor](docs/images/search.jpg) | ![Binanın yeniden düzenleme öncesi ve sonrası](docs/images/before-after.jpg) |
 | ![Büyük bir yeniden düzenleme: taşınan ve silinen dosyaların yerleri](docs/images/time-machine.jpg) | ![Binanın üstten görünümü](docs/images/building.jpg) |
 
 ## Hızlı başlangıç
@@ -79,6 +83,13 @@ npm start -- --allow "C:\Users\ben\kod"
 `https://github.com/owner/repository` ya da yalnızca `owner/repository` girin. Müzeye
 <http://127.0.0.1:4310/?github=owner/repository> biçiminde bağlantı verilebilir.
 
+İlk ziyarette 30 saniyelik bir tanıtım zaman çizelgesini, bir salonu ve bir
+sergiyi gösterir. **Help** penceresinden yeniden başlatabilirsiniz.
+
+**Dosya bulma.** Arama, yüklenen geçmişteki bütün dosyaları kapsar. Silinmiş bir
+dosya, bulunduğu son commit'te açılır. **Exhibit** sekmesi dosyaya dokunan bütün
+commit'leri listeler.
+
 **Gezinme.** Bir kapıya, sergiye, zemine veya haritadaki bir salona tıklayın. Ya
 da kendiniz yürüyün:
 
@@ -90,8 +101,10 @@ da kendiniz yürüyün:
 | `R` | Kamerayı sıfırla | `T` | Sinematik tur |
 | `F` | Sergiye odaklan | `L` | Liste görünümü |
 | `O` | Bütün bina | `H` | Arayüzü gizle |
+| `/`, `Ctrl K` | Dosya veya commit bul | `Page Up` `Page Down` | Önceki veya sonraki büyük değişiklik |
 
-**Paylaşım.** Share penceresi PNG kaydeder veya tur videosu çeker. **Hide all
+**Paylaşım.** Share penceresi o anki görünümü, atriyumu, seçili sergiyi veya
+binayı PNG olarak kaydeder, iki commit'i yan yana karşılaştırır veya tur videosu çeker. **Hide all
 names** seçeneği önce repo, klasör, dosya ve commit adlarını gizler.
 
 Ekranlar, tablolar ve kitaplar dosya türünün simgesidir. Müze dosya içeriklerini
@@ -139,12 +152,12 @@ klonlayıp yerelden açın.
 
 | Müze | Kalite | Saniyedeki kare | Karelerin %95'i |
 | --- | --- | --- | --- |
-| Demo | High | 87 | 21,2 ms içinde |
-| Demo | Medium | 103 | 14,2 ms içinde |
-| Demo | Low | 133 | 7,2 ms içinde |
-| Üretilmiş, 5.000 dosya, 1.000 commit | High | 126 | 13,9 ms içinde |
+| Demo | High | 88 | 21,6 ms içinde |
+| Demo | Medium | 113 | 14,1 ms içinde |
+| Demo | Low | 139 | 7,1 ms içinde |
+| Üretilmiş, 5.000 dosya, 1.000 commit | High | 129 | 13,9 ms içinde |
 
-Sunucu üretilmiş repoyu 2,2 saniyede okudu, zamanda bir adım 37 ms sürdü. Bunlar
+Sunucu üretilmiş repoyu 1,9 saniyede okudu, zamanda bir adım 32 ms sürdü. Bunlar
 tek bir hızlı bilgisayarın sonuçlarıdır. Ekran kartı olmayan makinelerde 3D
 görünüm yavaştır; orada liste görünümünü kullanın.
 
@@ -169,7 +182,7 @@ Sunucuyu ve Vite'ı <http://127.0.0.1:5173> adresinde başlatır. Diğer komutla
 | --- | --- |
 | `npm run check` | Tip denetimi, lint, testler ve production build |
 | `npm run demo:build` | Demo geçmişini yeniden kaydeder |
-| `npm run screenshots` | Bu sayfanın görsellerini çeker |
+| `npm run screenshots` | Bu sayfanın görsellerini çeker, `-- --tour` ile animasyonu da |
 | `npm run measure` | Yükleme ve çizim hızını ölçer |
 
 ## Testler

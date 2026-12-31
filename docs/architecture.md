@@ -67,16 +67,29 @@ nothing about selection, playback or React.
 - Daylight comes from one directional light, whose shadow map is redrawn only
   when something changes, and from an environment map. Corners are darkened by
   vertex colours, spotlights are light decals.
-- `high` adds a planar floor reflection, `medium` has shadows and bloom, `low`
-  has neither. With automatic quality the renderer steps down when most frames
-  take longer than 1/26 s.
+- Stone is one continuous texture that a small shader patch cuts into slabs, so
+  joints line up with the building and no slab repeats its neighbour.
+- `high` adds a planar floor reflection and contact shadows, `medium` has shadows
+  and bloom, `low` has neither. With automatic quality the renderer first draws
+  fewer pixels and then steps down when most frames take longer than 1/34 s.
+- One step forward in time moves only what the commit changed: added exhibits
+  rise, removed ones sink, moved ones lift off and settle. Steps back never play
+  a removal, and reduced motion shows the result at once.
+
+## Search
+
+`searchFiles` in `shared` looks through all lives of the timeline, not only
+through the current snapshot. Each match knows whether the file exists at the
+selected commit, was removed before or appears later, and the interface opens a
+commit at which it exists. While names are hidden it searches the neutral names.
 
 ## Tour and export
 
 The tour is a list of shots chosen from recorded commits: the first commit, the
 largest changes, important merges and the present state. The same script drives
-the live tour and the recording. Pictures are drawn at their final size and
-encoded by the browser; videos use `MediaRecorder`.
+the live tour and the recording. Pictures are drawn larger than needed, scaled
+down and encoded by the browser. A comparison draws two commits with the same
+camera; videos use `MediaRecorder`.
 
 ## HTTP API
 
