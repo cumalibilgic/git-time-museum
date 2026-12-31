@@ -22,9 +22,20 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['Esc', 'Stop the tour or bring the interface back'],
 ];
 
-export function HelpDialog({ onClose }: { readonly onClose: () => void }) {
+interface HelpDialogProps {
+  readonly onClose: () => void;
+  /** Missing where the introduction cannot run, such as in the list view. */
+  readonly onIntroduction?: (() => void) | undefined;
+}
+
+export function HelpDialog({ onClose, onIntroduction }: HelpDialogProps) {
   return (
     <Dialog title="Controls" onClose={onClose}>
+      {onIntroduction && (
+        <button type="button" className="button" onClick={onIntroduction}>
+          Start the introduction
+        </button>
+      )}
       <dl className="shortcuts">
         {SHORTCUTS.map(([keys, action]) => (
           <div key={keys}>
