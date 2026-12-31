@@ -1,4 +1,4 @@
-import type { RepositoryHistory } from './model.ts';
+import type { ChangeKind, CommitRecord, RepositoryHistory } from './model.ts';
 import { folderChain, folderOf } from './paths.ts';
 import type { Timeline } from './timeline.ts';
 
@@ -57,4 +57,26 @@ export function findMajorCommits(history: RepositoryHistory): number[] {
     .slice(0, cap)
     .map((entry) => entry.index)
     .sort((a, b) => a - b);
+}
+
+/** What most of the changed files of a commit have in common. */
+export type CommitNature = 'added' | 'modified' | 'renamed' | 'deleted' | 'mixed';
+
+const NATURES: Readonly<Record<ChangeKind, CommitNature>> = {
+  add: 'added',
+  modify: 'modified',
+  rename: 'renamed',
+  delete: 'deleted',
+};
+
+/**
+ * The kind of change that makes up more than half of a commit. Incomplete change
+ * lists do not allow such a statement.
+ */
+export function natureOf(commit: CommitRecord): CommitNature {
+  if (commit.detail !== 'complete') return 'mixed';
+  const counts = new Map<ChangeKind, number>();
+  for (const { kind } of commit.changes) counts.set(kind, (counts.get(kind) ?? 0) + 1);
+  for (const [kind, count] of counts) if (count * 2 > commit.changes.length) return NATURES[kind];
+  return 'mixed';
 }

@@ -10,6 +10,7 @@ const SHORTCUTS: readonly (readonly [string, string])[] = [
   ['Space', 'Play or pause the history'],
   [', and .', 'Previous or next commit'],
   ['Home and End', 'First or latest commit'],
+  ['Page Up / Page Down', 'Previous or next large change'],
   ['R', 'Reset camera'],
   ['F', 'Focus the selected exhibit'],
   ['O', 'Show the whole building; drag to turn it'],
@@ -31,7 +32,7 @@ export function HelpDialog({ onClose }: { readonly onClose: () => void }) {
           </div>
         ))}
       </dl>
-      <h3>Lights on the floor</h3>
+      <h3>Lights on the floor and colours of the timeline</h3>
       <ul className="legend">
         <li className="legend__added">Added: a new exhibit rises from the floor</li>
         <li className="legend__modified">Changed: the exhibit stays, its light turns on</li>

@@ -23,6 +23,7 @@ import { useShortcuts } from '../hooks/useShortcuts.ts';
 import { useTour } from '../hooks/useTour.ts';
 import type { MuseumScene } from '../museum/scene/museumScene.ts';
 import type { WalkInput } from '../museum/MuseumRenderer.ts';
+import { nextMajor } from '../timeline/events.ts';
 import { plural } from '../timeline/format.ts';
 import { CameraChannel } from './cameraFeed.ts';
 
@@ -178,6 +179,11 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
     selectCommit(target);
   };
 
+  const jumpToMajor = (direction: -1 | 1): void => {
+    const target = nextMajor(model.majorCommits, index, direction);
+    if (target !== null) step(target);
+  };
+
   const always = {
     Escape: () => {
       if (isTouring) tour.stop();
@@ -197,6 +203,8 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
           Period: () => { step(index + 1); },
           Home: () => { step(0); },
           End: () => { step(timeline.length - 1); },
+          PageUp: () => { jumpToMajor(-1); },
+          PageDown: () => { jumpToMajor(1); },
           KeyR: () => renderer?.resetCamera(),
           KeyF: focus,
           KeyO: () => renderer?.showOverview(),

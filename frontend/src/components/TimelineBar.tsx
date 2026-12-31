@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useState, type PointerEvent } from 'react';
+import { natureOf } from '@git-time-museum/shared';
 import type { MuseumModel } from '../data/museumModel.ts';
 import type { Playback } from '../hooks/usePlayback.ts';
 import { densityBars } from '../timeline/density.ts';
+import { describeSize, nextMajor } from '../timeline/events.ts';
 import { formatDate, shortId } from '../timeline/format.ts';
 import { PLAYBACK_SPEEDS } from '../timeline/playback.ts';
 import { Icon } from './Icon.tsx';
@@ -28,6 +30,7 @@ export function TimelineBar({
   const { history, majorCommits } = model;
   const last = history.commits.length - 1;
   const bars = useMemo(() => densityBars(history, majorCommits, MAX_BARS), [history, majorCommits]);
+  const [hovered, setHovered] = useState<{ index: number; share: number } | null>(null);
   const peak = Math.max(1, ...bars.map((bar) => bar.peak));
   const commit = history.commits[index];
   if (!commit) return null;
@@ -36,6 +39,15 @@ export function TimelineBar({
     playback.pause();
     onSelect(target);
   };
+
+  /** The commit that a click selects; the native slider keeps room for its handle. */
+  const preview = (event: PointerEvent<HTMLInputElement>): void => {
+    if (event.pointerType !== 'mouse') return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    const share = Math.min(1, Math.max(0, (event.clientX - left - 8) / Math.max(1, width - 16)));
+    setHovered({ index: Math.round(share * last), share });
+  };
+  const hoveredCommit = hovered && history.commits[hovered.index];
 
   return (
     <section className="timeline" aria-label="Commit timeline">
@@ -75,20 +87,23 @@ export function TimelineBar({
 
       <div className="timeline__track">
         <div className="timeline__bars" aria-hidden="true">
-          {bars.map((bar) => (
+          {bars.map((bar) => {
+            const largest = bar.hasMajor ? history.commits[bar.largest] : undefined;
+            return (
             <span
               key={bar.from}
               className={[
                 'bar',
                 bar.from <= index ? 'bar--past' : '',
                 bar.from <= index && index <= bar.to ? 'bar--current' : '',
-                bar.hasMajor ? 'bar--major' : '',
+                largest ? `bar--major bar--${natureOf(largest)}` : '',
                 bar.hasMerge ? 'bar--merge' : '',
               ].join(' ')}
             >
               <i style={{ height: `${12 + 88 * Math.sqrt(bar.peak / peak)}%` }} />
             </span>
-          ))}
+            );
+          })}
         </div>
         <input
           type="range"
@@ -97,10 +112,30 @@ export function TimelineBar({
           value={index}
           aria-label="Selected commit"
           aria-valuetext={`Commit ${index + 1} of ${last + 1}, ${formatDate(commit.committedAt)}: ${subject}`}
+          onKeyDown={(event) => {
+            const direction = event.key === 'PageDown' ? 1 : event.key === 'PageUp' ? -1 : null;
+            if (direction === null) return;
+            event.preventDefault();
+            const target = nextMajor(majorCommits, index, direction);
+            if (target !== null) step(target);
+          }}
+          onPointerMove={preview}
+          onPointerLeave={() => {
+            setHovered(null);
+          }}
           onChange={(event) => {
             step(Number(event.target.value));
           }}
         />
+        {hovered && hoveredCommit && (
+          <div className="timeline__preview" aria-hidden="true" style={{ insetInlineStart: `${hovered.share * 100}%`, translate: `${-hovered.share * 100}% 0` }}>
+            <strong>{privateNames ? `Commit ${hovered.index + 1}` : hoveredCommit.subject}</strong>
+            <span>
+              {hovered.index + 1} / {last + 1} · {formatDate(hoveredCommit.committedAt)}
+            </span>
+            <span>{describeSize(hoveredCommit)}</span>
+          </div>
+        )}
       </div>
 
       <div className="timeline__commit">
@@ -113,7 +148,7 @@ export function TimelineBar({
           </span>
           <time dateTime={commit.committedAt}>{formatDate(commit.committedAt)}</time>
           <button type="button" className="link" onClick={onFindCommit} title="Find a commit">
-            <code>{shortId(commit.id)}</code> <Icon name="search" />
+            {!privateNames && <code>{shortId(commit.id)}</code>} <Icon name="search" />
             <span className="visually-hidden">Find a commit</span>
           </button>
         </p>

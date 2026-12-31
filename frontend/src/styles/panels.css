@@ -190,6 +190,102 @@
   color: var(--ink-soft);
 }
 
+.file-history {
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+/* Changes that the selected commit does not know yet. */
+.file-history__later {
+  opacity: 0.66;
+}
+
+.file-event {
+  --mark: var(--ink-faint);
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  width: 100%;
+  padding: 7px 8px 9px 20px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+.file-event::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: 4px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--mark);
+}
+
+.file-event::after {
+  content: '';
+  position: absolute;
+  top: 25px;
+  bottom: -10px;
+  left: 8px;
+  width: 1px;
+  background: var(--line);
+}
+
+li:last-child > .file-event::after {
+  display: none;
+}
+
+.file-event:hover,
+.file-event[aria-current] {
+  background: var(--panel-raised);
+}
+
+.file-event strong {
+  font-weight: 550;
+}
+
+.file-event span,
+.file-event small {
+  grid-column: 1 / -1;
+}
+
+.file-event time,
+.file-event small {
+  color: var(--ink-soft);
+  font-size: 0.85rem;
+}
+
+.file-event--added,
+.bar--added {
+  --mark: var(--added);
+}
+
+.file-event--modified,
+.bar--modified {
+  --mark: var(--modified);
+}
+
+.file-event--renamed,
+.bar--renamed {
+  --mark: var(--renamed);
+}
+
+.file-event--deleted,
+.bar--deleted {
+  --mark: var(--departed);
+}
+
+.file-event--mixed,
+.bar--mixed {
+  --mark: #e9dcc0;
+}
+
 .limits {
   display: grid;
   gap: 8px;
@@ -351,7 +447,7 @@
 
 .timeline__bars {
   position: absolute;
-  inset: 4px 0 8px;
+  inset: 8px 0 8px;
   display: flex;
   align-items: end;
 }
@@ -376,22 +472,35 @@
 }
 
 .bar--major i {
-  background: rgb(255 180 84 / 0.5);
+  background: color-mix(in srgb, var(--mark) 45%, transparent);
 }
 
 .bar--major.bar--past i {
-  background: var(--modified);
+  background: var(--mark);
 }
 
-.bar.bar--current i {
-  background: var(--accent);
+/* A sign above the bar, so that large changes do not depend on colour alone. */
+.bar--major i::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  background: var(--mark);
+  translate: -50% 0;
+  rotate: 45deg;
+}
+
+.bar.bar--current:not(.bar--major) i {
+  background: #fff;
 }
 
 .bar--current::before {
   content: '';
   position: absolute;
   inset: -4px auto -8px;
-  width: 1px;
+  width: 2px;
   background: var(--accent);
 }
 
@@ -413,6 +522,32 @@
   margin: 0;
   opacity: 0;
   cursor: pointer;
+}
+
+.timeline__preview {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 12px);
+  display: grid;
+  gap: 1px;
+  width: max-content;
+  max-width: 300px;
+  padding: 9px 13px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
+  font-size: 0.87rem;
+  pointer-events: none;
+}
+
+.timeline__preview strong {
+  font-size: 0.95rem;
+  font-weight: 550;
+}
+
+.timeline__preview span {
+  color: var(--ink-soft);
 }
 
 .timeline__track:has(input:focus-visible) {

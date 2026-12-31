@@ -1,6 +1,7 @@
 import { useMemo, useState, type PointerEvent } from 'react';
-import { describeEvolution, fileCountSeries, FILE_KIND_LABELS } from '@git-time-museum/shared';
+import { describeEvolution, fileCountSeries, FILE_KIND_LABELS, natureOf } from '@git-time-museum/shared';
 import type { MuseumModel } from '../data/museumModel.ts';
+import { describeSize } from '../timeline/events.ts';
 import { formatDate } from '../timeline/format.ts';
 
 interface EvolutionPanelProps {
@@ -12,11 +13,20 @@ interface EvolutionPanelProps {
 
 const WIDTH = 300;
 const HEIGHT = 96;
+const MAX_LARGE = 10;
 
 export function EvolutionPanel({ model, index, privateNames, onSelect }: EvolutionPanelProps) {
   const { timeline, history } = model;
   const report = useMemo(() => describeEvolution(timeline, index), [timeline, index]);
   const series = useMemo(() => fileCountSeries(timeline), [timeline]);
+  const large = useMemo(
+    () =>
+      [...model.majorCommits]
+        .sort((a, b) => (history.commits[b]?.changes.length ?? 0) - (history.commits[a]?.changes.length ?? 0))
+        .slice(0, MAX_LARGE)
+        .sort((a, b) => a - b),
+    [model, history],
+  );
   const mostFiles = Math.max(1, ...report.kinds.map((entry) => entry.files));
   const mostChanges = Math.max(1, ...report.mostChanged.map((entry) => entry.changes));
   return (
@@ -37,6 +47,34 @@ export function EvolutionPanel({ model, index, privateNames, onSelect }: Evoluti
 
       <h3>Files over time</h3>
       <FileCountChart series={series} index={index} dates={history.commits.map((c) => c.committedAt)} onSelect={onSelect} />
+
+      {large.length > 0 && (
+        <>
+          <h3>Large changes</h3>
+          <ol className="file-history">
+            {large.map((position) => {
+              const commit = history.commits[position];
+              if (!commit) return null;
+              return (
+                <li key={position} className={position > index ? 'file-history__later' : undefined}>
+                  <button
+                    type="button"
+                    className={`file-event file-event--${natureOf(commit)}`}
+                    aria-current={position === index ? 'step' : undefined}
+                    onClick={() => {
+                      onSelect(position);
+                    }}
+                  >
+                    <strong>{privateNames ? `Commit ${position + 1}` : commit.subject}</strong>
+                    <time dateTime={commit.committedAt}>{formatDate(commit.committedAt)}</time>
+                    <small>{describeSize(commit)}</small>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
 
       <h3>File types</h3>
       <ul className="meter-list">
