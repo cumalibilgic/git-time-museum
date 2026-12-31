@@ -121,7 +121,7 @@ export function App() {
       isActive = false;
     };
   }, []);
-  useLandingScene(stage.renderer, demoModel, screen.kind === 'landing');
+  const caption = useLandingScene(stage.renderer, demoModel, screen.kind === 'landing');
 
   useEffect(() => {
     const follow = (): void => {
@@ -152,6 +152,7 @@ export function App() {
       {screen.kind === 'landing' && (
         <Landing
           stage={stage.status}
+          caption={caption}
           onDemo={() => void open({ kind: 'demo' })}
           onLocal={() => { setDialog('local'); }}
           onGitHub={() => { setDialog('github'); }}
