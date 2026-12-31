@@ -6,6 +6,7 @@ import { ExhibitDetails } from '../components/ExhibitDetails.tsx';
 import { HallList } from '../components/HallList.tsx';
 import { HelpDialog } from '../components/HelpDialog.tsx';
 import { Icon } from '../components/Icon.tsx';
+import { Introduction, IntroductionOffer } from '../components/Introduction.tsx';
 import { ListView } from '../components/ListView.tsx';
 import { MuseumMap } from '../components/MuseumMap.tsx';
 import { SearchDialog, type SearchScope } from '../components/SearchDialog.tsx';
@@ -16,6 +17,7 @@ import { TimelineBar } from '../components/TimelineBar.tsx';
 import { WalkPad } from '../components/WalkPad.tsx';
 import { folderOf, standingAt, visitIndex } from '@git-time-museum/shared';
 import { createScene, type MuseumModel } from '../data/museumModel.ts';
+import { rememberWelcome, wasWelcomed } from '../data/preferences.ts';
 import { useMediaQuery } from '../hooks/useMediaQuery.ts';
 import type { Stage } from '../hooks/useMuseumStage.ts';
 import { usePlayback } from '../hooks/usePlayback.ts';
@@ -43,12 +45,13 @@ interface MuseumPageProps {
   readonly stage: Stage;
   readonly canvas: RefObject<HTMLCanvasElement | null>;
   readonly startInList: boolean;
+  readonly startWithIntroduction: boolean;
   readonly onExit: () => void;
   readonly onBranch: (branch: string) => void;
   readonly onLoadOlder?: (() => void) | undefined;
 }
 
-export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch, onLoadOlder }: MuseumPageProps) {
+export function MuseumPage({ model, stage, canvas, startInList, startWithIntroduction, onExit, onBranch, onLoadOlder }: MuseumPageProps) {
   const { history, timeline } = model;
   const { renderer } = stage;
   const isNarrow = useMediaQuery('(max-width: 820px)');
@@ -66,6 +69,9 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
   const [isInterfaceHidden, setIsInterfaceHidden] = useState(false);
   const [dialog, setDialog] = useState<OpenDialog>('none');
   const [searchScope, setSearchScope] = useState<SearchScope>('files');
+  const [introduction, setIntroduction] = useState<'off' | 'offer' | 'running'>(() =>
+    startWithIntroduction ? 'running' : wasWelcomed() ? 'off' : 'offer',
+  );
   /** An exhibit to walk to as soon as the museum shows its commit. */
   const destination = useRef<string | null>(null);
   const [settings, setSettings] = useState<ViewSettings>({
@@ -171,6 +177,19 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
     setIsMenuOpen(false);
     setDialog('search');
   };
+  const closeIntroduction = (): void => {
+    rememberWelcome();
+    setIntroduction('off');
+  };
+  const startIntroduction = (): void => {
+    rememberWelcome();
+    playback.pause();
+    setDialog('none');
+    setSelected(null);
+    setMode('guided');
+    setTab('museum');
+    setIntroduction('running');
+  };
   const onSceneClick = useCallback(
     (clientX: number, clientY: number) => {
       const target = renderer?.pickAt(clientX, clientY);
@@ -204,6 +223,7 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
     setPrefersList(false);
     setIsMenuOpen(false);
     setIsInterfaceHidden(false);
+    if (introduction !== 'off') closeIntroduction();
     tour.start();
   };
   const focus = (): void => {
@@ -252,6 +272,8 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
         },
   });
 
+  // The offer steps back as soon as visitors find their own way.
+  const isOffered = introduction === 'offer' && index === timeline.length - 1 && selected === null;
   const repositoryName = scene.texts.repository();
   const shotCommit = tour.state.mode === 'idle' ? null : tour.state.shot;
 
@@ -347,8 +369,29 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
             </button>
           </div>
           {mode === 'free' && isTouch && <WalkPad onInput={walk} />}
-          {settings.showHighlights && !(isNarrow && isPanelOpen) && (
-            <CommitCard model={model} index={index} privateNames={privateNames} />
+          {introduction !== 'running' && !(isNarrow && isPanelOpen) && (
+            <div className="corner">
+              {isOffered && <IntroductionOffer onStart={startIntroduction} onDismiss={closeIntroduction} />}
+              {settings.showHighlights && !(isNarrow && isOffered) && (
+                <CommitCard model={model} index={index} privateNames={privateNames} />
+              )}
+            </div>
+          )}
+          {introduction === 'running' && renderer && (
+            <Introduction
+              model={model}
+              scene={scene}
+              currentHall={currentHall}
+              selected={selected}
+              reducedMotion={reducedMotion}
+              onCommit={step}
+              onOverview={() => { renderer.showOverview(); }}
+              onEntrance={() => { renderer.resetCamera(); }}
+              onHall={goToHall}
+              onExhibit={selectExhibit}
+              onTour={startTour}
+              onClose={closeIntroduction}
+            />
           )}
         </>
       )}
@@ -456,7 +499,12 @@ export function MuseumPage({ model, stage, canvas, startInList, onExit, onBranch
           onClose={() => { setDialog('none'); }}
         />
       )}
-      {dialog === 'help' && <HelpDialog onClose={() => { setDialog('none'); }} />}
+      {dialog === 'help' && (
+        <HelpDialog
+          onClose={() => { setDialog('none'); }}
+          onIntroduction={renderer && !isList ? startIntroduction : undefined}
+        />
+      )}
       {dialog === 'search' && (
         <SearchDialog
           model={model}

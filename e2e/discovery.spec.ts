@@ -60,3 +60,38 @@ test('large changes are one key apart', async ({ page }) => {
   await page.getByRole('tab', { name: 'Evolution' }).click();
   await expect(app.panel.getByRole('button', { name: /Refactor source tree/ })).toContainText('mostly moved files');
 });
+
+test('the introduction leads through the museum step by step', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  const card = page.getByRole('region', { name: 'Introduction' });
+  await card.getByRole('button', { name: 'Show me' }).click();
+  await expect(card).toContainText('History builds the museum');
+  await card.getByRole('button', { name: 'Next' }).click();
+  await expect(app.museum).toHaveAttribute('data-commit', '21');
+  await card.getByRole('button', { name: /Take me to/ }).click();
+  await card.getByRole('button', { name: 'Show me one' }).click();
+  await expect(card).toContainText('Now travel through time');
+  await card.getByRole('button', { name: 'Start exploring' }).click();
+  await expect(card).toBeHidden();
+  // The next visit does not offer it again.
+  expect(await page.evaluate(() => window.localStorage.getItem('gtm-welcome'))).toBe('done');
+});
+
+test('the introduction can be skipped and started again', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  const card = page.getByRole('region', { name: 'Introduction' });
+  await card.getByRole('button', { name: 'Show me' }).click();
+  await card.getByRole('button', { name: 'Skip introduction' }).click();
+  await expect(card).toBeHidden();
+
+  await page.reload();
+  await app.ready();
+  await expect(card).toBeHidden();
+  await page.getByRole('button', { name: 'Help' }).click();
+  await page.getByRole('button', { name: 'Start the introduction' }).click();
+  await card.getByRole('button', { name: 'Skip introduction' }).click();
+  await expect(card).toBeHidden();
+  await expect(app.museum).toHaveAttribute('data-commit', '21');
+});

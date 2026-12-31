@@ -73,6 +73,7 @@ export function App() {
   const [dialog, setDialog] = useState<'none' | 'local' | 'github'>('none');
   const [error, setError] = useState<unknown>(null);
   const [demoModel, setDemoModel] = useState<MuseumModel | null>(null);
+  const [withIntroduction, setWithIntroduction] = useState(false);
   const request = useRef<AbortController | null>(null);
 
   const open = useCallback(async (source: Source, options: OpenOptions = {}): Promise<void> => {
@@ -106,6 +107,7 @@ export function App() {
   const leave = (): void => {
     request.current?.abort();
     remember(null);
+    setWithIntroduction(false);
     setScreen({ kind: 'landing' });
   };
 
@@ -154,6 +156,10 @@ export function App() {
           stage={stage.status}
           caption={caption}
           onDemo={() => void open({ kind: 'demo' })}
+          onIntroduction={() => {
+            setWithIntroduction(true);
+            void open({ kind: 'demo' });
+          }}
           onLocal={() => { setDialog('local'); }}
           onGitHub={() => { setDialog('github'); }}
         />
@@ -174,7 +180,8 @@ export function App() {
           model={museum.model}
           stage={stage}
           canvas={canvas}
-          startInList={launch.listView}
+          startInList={launch.listView && !withIntroduction}
+          startWithIntroduction={withIntroduction}
           onExit={leave}
           onBranch={(branch) => void open(museum.source, { ...museum.options, branch })}
           onLoadOlder={

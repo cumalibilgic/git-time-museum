@@ -8,6 +8,7 @@ interface LandingProps {
   readonly onDemo: () => void;
   readonly onLocal: () => void;
   readonly onGitHub: () => void;
+  readonly onIntroduction: () => void;
 }
 
 const IDEAS: readonly { icon: IconName; title: string; text: string }[] = [
@@ -16,7 +17,7 @@ const IDEAS: readonly { icon: IconName; title: string; text: string }[] = [
   { icon: 'clock', title: 'Commits move time', text: 'Watch the building grow, move and shrink.' },
 ];
 
-export function Landing({ stage, caption, onDemo, onLocal, onGitHub }: LandingProps) {
+export function Landing({ stage, caption, onDemo, onLocal, onGitHub, onIntroduction }: LandingProps) {
   const is3D = stage === 'ready' || stage === 'checking';
   return (
     <main className="landing">
@@ -34,6 +35,11 @@ export function Landing({ stage, caption, onDemo, onLocal, onGitHub }: LandingPr
             Explore GitHub Repository
           </button>
         </div>
+        {is3D && (
+          <button type="button" className="link landing__introduction" onClick={onIntroduction}>
+            New here? Take the 30-second introduction
+          </button>
+        )}
         {!is3D && (
           <p className="landing__note" role="status">
             3D graphics are not available in this browser. Repositories open as an accessible list.
