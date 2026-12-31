@@ -55,7 +55,9 @@ export interface WalkInput {
 
 const STILL: WalkInput = { forward: 0, strafe: 0, turn: 0, fast: false };
 const EXPOSURE = 1.02;
-const SLOW_FRAME_SECONDS = 1 / 26;
+const SLOW_FRAME_SECONDS = 1 / 34;
+/** Fewer pixels are tried before an effect is switched off. */
+const RESOLUTION_STEPS = [1, 0.82, 0.68] as const;
 
 /**
  * Draws a museum description and moves the camera. It reports what the visitor
@@ -86,6 +88,7 @@ export class MuseumRenderer {
   #areas: Rect[] = [];
   #pending: string[] = [];
   #overview = false;
+  #resolution = 0;
   #reducedMotion = false;
   #walk: WalkInput = STILL;
   #insets = { right: 0, bottom: 0 };
@@ -210,7 +213,8 @@ export class MuseumRenderer {
 
   setQuality(level: QualityLevel, automatic: boolean): void {
     this.#automaticQuality = automatic;
-    if (level === this.#quality) return;
+    if (level === this.#quality && this.#resolution === 0) return;
+    this.#resolution = 0;
     const detailChanged = QUALITY[level].textureDetail !== QUALITY[this.#quality].textureDetail;
     this.#quality = level;
     if (detailChanged) {
@@ -715,7 +719,10 @@ export class MuseumRenderer {
   }
 
   #pixelRatio(): number {
-    return Math.min(window.devicePixelRatio, QUALITY[this.#quality].pixelRatio);
+    return (
+      Math.min(window.devicePixelRatio, QUALITY[this.#quality].pixelRatio) *
+      (RESOLUTION_STEPS[this.#resolution] ?? 1)
+    );
   }
 
   #resizeBuffers(width: number, height: number, pixelRatio: number): void {
@@ -774,7 +781,13 @@ export class MuseumRenderer {
     const slow = this.#slowFrames / this.#measured > 0.6;
     this.#measured = 0;
     this.#slowFrames = 0;
-    const next = slow ? lowerQuality(this.#quality) : null;
+    if (!slow) return;
+    if (this.#quality !== 'low' && this.#resolution < RESOLUTION_STEPS.length - 1) {
+      this.#resolution += 1;
+      this.#resizeBuffers(this.#size.width, this.#size.height, this.#pixelRatio());
+      return;
+    }
+    const next = lowerQuality(this.#quality);
     if (next) {
       this.setQuality(next, true);
       this.#events.quality(next);
