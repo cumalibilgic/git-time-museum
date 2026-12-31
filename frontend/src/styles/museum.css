@@ -199,8 +199,9 @@
   width: 290px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #171e1f;
+  border-radius: 8px;
+  background: var(--panel-solid);
+  box-shadow: var(--shadow);
 }
 
 .hall-title {
@@ -209,8 +210,9 @@
   left: 22px;
   max-width: min(420px, 60vw);
   padding: 9px 16px 11px;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--panel);
+  box-shadow: var(--shadow);
   pointer-events: none;
 }
 
@@ -231,9 +233,10 @@
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border-radius: 4px;
+  padding: 4px;
+  border-radius: 8px;
   background: var(--panel);
+  box-shadow: var(--shadow);
 }
 
 .segmented {
@@ -260,8 +263,9 @@
   left: 22px;
   width: min(330px, calc(100vw - 44px));
   padding: 14px 16px 15px;
-  border-radius: 4px;
+  border-radius: 8px;
   background: var(--panel);
+  box-shadow: var(--shadow);
   animation: card-in 0.35s ease-out;
 }
 
@@ -396,7 +400,7 @@
   left: clamp(20px, 4vw, 64px);
   width: min(460px, calc(100vw - 40px));
   padding: 16px 20px 18px;
-  background: linear-gradient(90deg, rgb(12 17 18 / 0.86), rgb(12 17 18 / 0.62));
+  background: linear-gradient(90deg, rgb(12 17 18 / 0.93), rgb(12 17 18 / 0.8));
 }
 
 .tour .commit-card h2 {
@@ -414,8 +418,10 @@
 }
 
 .tour__controls span {
-  margin-inline-end: 6px;
-  text-shadow: 0 1px 8px #000;
+  padding: 9px 13px;
+  border-radius: var(--radius);
+  background: rgb(18 24 25 / 0.75);
+  font-variant-numeric: tabular-nums;
 }
 
 .recording {
