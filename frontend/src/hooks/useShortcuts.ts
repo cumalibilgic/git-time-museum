@@ -14,9 +14,12 @@ const WALK_KEYS: Readonly<Record<string, Partial<Record<'forward' | 'strafe' | '
   ArrowRight: { turn: 1 },
 };
 
-/** Fields and open dialogs keep their own keys. */
-function isBusy(target: EventTarget | null): boolean {
+const SLIDER_KEYS = /^(Arrow|Home|End|Page)/;
+
+/** Fields and open dialogs keep their own keys. The timeline needs only a few. */
+function isBusy({ target, code }: KeyboardEvent): boolean {
   if (document.querySelector('dialog[open]')) return true;
+  if (target instanceof HTMLInputElement && target.type === 'range') return SLIDER_KEYS.test(code);
   return target instanceof HTMLElement && target.closest('input, select, textarea') !== null;
 }
 
@@ -50,7 +53,7 @@ export function useShortcuts(handlers: ShortcutHandlers): void {
       publish(false);
     };
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.ctrlKey || event.metaKey || event.altKey || isBusy(event.target)) return;
+      if (event.ctrlKey || event.metaKey || event.altKey || isBusy(event)) return;
       if (latest.current.canWalk && event.code in WALK_KEYS) {
         event.preventDefault();
         if (pressed.has(event.code)) return;
