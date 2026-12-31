@@ -59,6 +59,24 @@ const EXPOSURE = 1.02;
 const SLOW_FRAME_SECONDS = 1 / 34;
 /** Fewer pixels are tried before an effect is switched off. */
 const RESOLUTION_STEPS = [1, 0.82, 0.68] as const;
+/** Part of an exported picture that belongs to its caption. */
+const CAPTION_SHARE = 0.18;
+/** Pictures are drawn with up to this many pixels and then scaled down. */
+const MAX_CAPTURE_PIXELS = 3840 * 2160;
+
+/** What a picture shows. `current` keeps the view of the visitor. */
+export type CaptureView = 'current' | 'atrium' | 'building' | { readonly exhibitId: string };
+
+export interface CaptureOptions {
+  readonly view?: CaptureView;
+  /** Another moment of the same museum; the visitor stays where they are. */
+  readonly scene?: MuseumScene;
+  /** Frames the picture as if this moment was shown, so that two pictures match. */
+  readonly frameLike?: MuseumScene;
+  /** Uses the high quality level for this picture only. */
+  readonly best?: boolean;
+}
+
 /** A dark table under the building that dissolves into the background. */
 function createGround(): THREE.RingGeometry {
   const ground = new THREE.RingGeometry(0, 1, 96, 12).rotateX(-Math.PI / 2);
@@ -108,6 +126,8 @@ export class MuseumRenderer {
   #framing: Rect | null = null;
   /** Halls opened by the commit just shown. */
   #opened = new Set<string>();
+  /** True while a picture is drawn, which nobody else has to know about. */
+  #isCapturing = false;
   #resolution = 0;
   #reducedMotion = false;
   #walk: WalkInput = STILL;
@@ -183,7 +203,7 @@ export class MuseumRenderer {
 
   setScene(museum: MuseumScene): void {
     const isNewBuilding = this.#museum?.plan !== museum.plan;
-    const animated = !isNewBuilding && !this.#reducedMotion;
+    const animated = !isNewBuilding && !this.#reducedMotion && !this.#isCapturing;
     if (isNewBuilding) this.#clearHalls();
     const before = this.#museum?.state;
     this.#opened = new Set(
@@ -412,25 +432,76 @@ export class MuseumRenderer {
   }
 
   /** Draws the current view at any size without touching the page layout. */
-  captureStill(width: number, height: number): HTMLCanvasElement {
+  captureStill(width: number, height: number, options: CaptureOptions = {}): HTMLCanvasElement {
     const { width: oldWidth, height: oldHeight } = this.#size;
+    const { view = 'current', scene, frameLike, best = false } = options;
     const insets = this.#insets;
+    const museum = this.#museum;
+    const quality = this.#quality;
+    const kept = { pose: this.#rig.pose, overview: this.#overview, fade: this.#fade, turn: this.#turn, framing: this.#framing };
+    const isMoved = view !== 'current' || scene !== undefined;
+    this.#isCapturing = true;
     this.#insets = { right: 0, bottom: 0 };
+    if (best && quality !== 'high') this.setQuality('high', this.#automaticQuality);
+    // Sizes come first: the best view depends on the shape of the picture.
+    const detail =
+      this.#quality === 'low' ? 1 : Math.min(2, Math.max(1, Math.sqrt(MAX_CAPTURE_PIXELS / (width * height))));
+    this.#resizeBuffers(width, height, detail);
+    if (scene) this.setScene(scene);
+    if (isMoved) this.#fade = { value: 1, target: 1, rate: 6, then: null };
+    if (view !== 'current') this.#showView(view, frameLike);
+    else if (scene) this.#rig.jumpTo(kept.pose);
+    this.#planHalls();
     this.#buildAllPending();
     for (const node of this.#nodes.values()) node.finish();
     this.#marker.visible = false;
-    this.#resizeBuffers(width, height, 1);
     this.#lights.requestShadowUpdate();
     this.#draw();
     const copy = document.createElement('canvas');
     copy.width = width;
     copy.height = height;
-    copy.getContext('2d')?.drawImage(this.#canvas, 0, 0, width, height);
+    const context = copy.getContext('2d');
+    if (context) {
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(this.#canvas, 0, 0, width, height);
+    }
+    if (scene && museum) this.setScene(museum);
+    if (this.#quality !== quality) this.setQuality(quality, this.#automaticQuality);
+    if (isMoved) {
+      this.#fade = kept.fade;
+      this.#turn = kept.turn;
+      this.#setOverview(kept.overview);
+      this.#framing = kept.framing;
+      this.#rig.jumpTo(kept.pose);
+      this.#planHalls();
+      this.#buildAllPending();
+      this.#lights.requestShadowUpdate();
+    }
     this.#insets = insets;
+    this.#isCapturing = false;
     this.#resizeBuffers(oldWidth, oldHeight, this.#pixelRatio());
     this.#placeMarker();
     this.#draw();
     return copy;
+  }
+
+  #showView(view: Exclude<CaptureView, 'current'>, frameLike?: MuseumScene): void {
+    const museum = frameLike ?? this.#museum;
+    if (!museum) return;
+    if (view === 'building') {
+      this.#turn = 0;
+      this.#setOverview(true);
+      this.#framing = this.#openBounds(museum);
+      this.#rig.jumpTo(this.#overviewPose(0));
+      return;
+    }
+    this.#setOverview(false);
+    const exhibit = view === 'atrium' ? undefined : museum.state.exhibits.get(view.exhibitId);
+    const hall = museum.plan.halls.get(exhibit?.hallId ?? museum.plan.atriumId);
+    if (!hall) return;
+    this.#rig.jumpTo(
+      exhibit ? exhibitPose(hall, exhibit, this.#camera.aspect < 0.9 ? 4.2 : 3.6, 0.42) : this.#hallPose(hall),
+    );
   }
 
   /**
@@ -634,15 +705,16 @@ export class MuseumRenderer {
   #overviewPose(turn: number): Pose {
     const { width, height } = this.#size;
     const { right, bottom } = this.#insets;
+    const caption = this.#recorder || this.#isCapturing ? CAPTION_SHARE : 0;
     return overviewPose(this.#framing ?? this.#openBounds(), this.#camera.fov, this.#camera.aspect, turn, {
       width: 1 - Math.min(0.7, Math.abs(right) / width),
-      height: 1 - Math.min(0.7, Math.abs(bottom) / height),
+      height: 1 - Math.max(caption, Math.min(0.7, Math.abs(bottom) / height)),
     });
   }
 
-  #openBounds(): Rect {
+  #openBounds(museum = this.#museum): Rect {
     const rects: Rect[] = [];
-    for (const { hall, corridorEnd } of this.#museum?.state.halls.values() ?? []) {
+    for (const { hall, corridorEnd } of museum?.state.halls.values() ?? []) {
       rects.push(hall.rect);
       if (corridorEnd !== null && hall.corridorRect) rects.push(hall.corridorRect);
     }
@@ -774,7 +846,7 @@ export class MuseumRenderer {
 
   #report(): void {
     const museum = this.#museum;
-    if (!museum) return;
+    if (!museum || this.#isCapturing) return;
     const { x, z, yaw } = this.#rig.pose;
     const place = this.#overview ? null : locate(museum.plan, { x, z });
     this.#events.camera({ x, z, yaw, hallId: place?.hallId ?? museum.plan.atriumId, isInside: !this.#overview });
@@ -838,7 +910,11 @@ export class MuseumRenderer {
     const width = this.#size.width;
     const height = this.#size.height;
     const { right, bottom } = this.#insets;
-    if (!this.#recorder && (right !== 0 || bottom !== 0)) {
+    if (this.#recorder || this.#isCapturing) {
+      // Pictures and videos have a caption, so the building stands above it.
+      if (this.#overview) this.#camera.setViewOffset(this.#camera.aspect, 1, 0, CAPTION_SHARE / 2, this.#camera.aspect, 1);
+      else this.#camera.clearViewOffset();
+    } else if (right !== 0 || bottom !== 0) {
       this.#camera.setViewOffset(width, height, right / 2, bottom / 2, width, height);
     } else {
       this.#camera.clearViewOffset();

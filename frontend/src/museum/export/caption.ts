@@ -56,3 +56,32 @@ export function drawCaption(
     context.fillText(fitText(context, caption.eyebrow, available), margin, y);
   }
 }
+
+export interface Moment {
+  readonly x: number;
+  readonly width: number;
+  readonly label: string;
+  readonly detail: string;
+}
+
+/** Labels one half of a picture that compares two commits. */
+export function drawMoment(context: CanvasRenderingContext2D, theme: MuseumTheme, moment: Moment): void {
+  const { width, height } = context.canvas;
+  const unit = Math.min(width / 1.6, height) / 100;
+  const { x, label, detail } = moment;
+  const padding = unit * 2.4;
+  context.textAlign = 'left';
+  context.textBaseline = 'alphabetic';
+  context.font = `400 ${unit * 2.5}px ${theme.displayFont}`;
+  const text = fitText(context, detail, moment.width - unit * 10 - padding * 2);
+  const boxWidth = Math.max(context.measureText(text).width, unit * 14) + padding * 2;
+  context.fillStyle = 'rgba(14,19,20,0.84)';
+  context.beginPath();
+  context.roundRect(x + unit * 4, unit * 4, boxWidth, unit * 11.4, unit * 0.8);
+  context.fill();
+  context.fillStyle = theme.text.light;
+  context.fillText(text, x + unit * 4 + padding, unit * 13);
+  context.fillStyle = theme.light.accent;
+  context.font = `500 ${unit * 3.4}px ${theme.displayFont}`;
+  context.fillText(label, x + unit * 4 + padding, unit * 9);
+}

@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { MuseumApp } from './museum.ts';
 
@@ -94,4 +95,24 @@ test('the introduction can be skipped and started again', async ({ page }) => {
   await card.getByRole('button', { name: 'Skip introduction' }).click();
   await expect(card).toBeHidden();
   await expect(app.museum).toHaveAttribute('data-commit', '21');
+});
+
+test('two commits are compared in one picture', async ({ page }) => {
+  const app = new MuseumApp(page);
+  await app.openDemo();
+  const before = await app.camera();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await page.getByRole('combobox', { name: /^View/ }).selectOption('building');
+  await page.getByRole('combobox', { name: /^Compare/ }).selectOption('first');
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download PNG' }).click(),
+  ]);
+  expect(download.suggestedFilename()).toBe('ocean-research-platform-commits-1-22.png');
+  const file = await readFile(await download.path());
+  expect([file.readUInt32BE(16), file.readUInt32BE(20)]).toEqual([1920, 1080]);
+  // The visitor stays where and when they were.
+  await page.keyboard.press('Escape');
+  await expect(app.museum).toHaveAttribute('data-commit', '21');
+  expect(await app.camera()).toBe(before);
 });
