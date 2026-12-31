@@ -48,9 +48,8 @@ the same tests in another engine; CI does this for every pull request.
 - Tests create repositories in temporary folders and never use the network.
 - End-to-end tests wait for `data-ready`, `data-settled` and other real states,
   not for a fixed time.
-- After visible changes run `npm run screenshots`. The animation in the README is
-  a video from the Share dialog, converted with
-  `ffmpeg -i tour.webm -vf fps=12,scale=720:-1 -c:v libwebp_anim -quality 55 -loop 0 docs/images/tour.webp`.
+- After visible changes run `npm run build` and `npm run screenshots -- --tour`. It
+  takes every picture of the README and records the animation, which needs `ffmpeg`.
 - After changing `demo/scenario.ts` run `npm run demo:build` and commit the result.
 
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/),
