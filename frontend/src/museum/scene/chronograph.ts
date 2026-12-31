@@ -17,7 +17,7 @@ export class Chronograph extends THREE.Group {
   constructor(activity: readonly number[], materials: MaterialLibrary, ceilingHeight: number) {
     super();
     this.#activity = activity;
-    const fin = new THREE.BoxGeometry(0.02, 1, 0.075);
+    const fin = new THREE.BoxGeometry(0.014, 1, 0.085);
     this.#past = new THREE.InstancedMesh(fin, materials.accent, activity.length);
     this.#future = new THREE.InstancedMesh(fin, materials.steel, activity.length);
     const ring = new THREE.TorusGeometry(RADIUS, 0.028, 10, 160).rotateX(Math.PI / 2);
@@ -68,5 +68,13 @@ export class Chronograph extends THREE.Group {
     this.#future.count = future;
     this.#past.instanceMatrix.needsUpdate = true;
     this.#future.instanceMatrix.needsUpdate = true;
+  }
+
+  override dispose(): void {
+    for (const child of this.children) {
+      if (!(child instanceof THREE.InstancedMesh)) continue;
+      (child.geometry as THREE.BufferGeometry).dispose();
+      child.dispose();
+    }
   }
 }

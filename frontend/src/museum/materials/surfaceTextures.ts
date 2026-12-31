@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createRandom, tileableNoise } from './noise.ts';
+import { tileableNoise } from './noise.ts';
 
 /** Colour is stored as a multiplier around white; the theme supplies the hue. */
 export interface SurfaceTextures {
@@ -66,79 +66,63 @@ function build({ size, metres, tone, height, roughness, bump }: SurfaceFields): 
   };
 }
 
-/** Distance to the closest line of a grid, in cells. */
-function gridDistance(value: number, cells: number): number {
-  const t = value * cells;
-  return Math.abs(t - Math.round(t)) / cells;
-}
-
-/** `Math.hypot` is several times slower, which matters once per pixel. */
-const distance = (x: number, y: number): number => Math.sqrt(x * x + y * y);
-
-/** Fair-faced concrete with formwork joints and tie holes, 2.6 m per panel. */
+/** Cast concrete for pillars and beams: soft clouds, fine grain and a few pores. */
 export function createConcrete(size: number): SurfaceTextures {
   const clouds = tileableNoise(size, 4, 5, 11);
   const grain = tileableNoise(size, 64, 2, 23);
-  const streaks = tileableNoise(size, 24, 2, 31, 0.2);
+  const pores = tileableNoise(size, 44, 1, 29);
   const tone = new Float32Array(size * size);
   const height = new Float32Array(size * size);
   const roughness = new Float32Array(size * size);
-  const random = createRandom(7);
-  const pores = Array.from({ length: 42 }, () => [random(), random(), 0.0007 + random() * 0.0015]);
   for (let i = 0; i < tone.length; i += 1) {
-    const u = (i % size) / size;
-    const v = Math.floor(i / size) / size;
-    const cloud = clouds[i] ?? 0;
-    const fine = grain[i] ?? 0;
-    const joint = Math.min(gridDistance(u, 1), gridDistance(v, 2));
-    const groove = Math.max(0, 1 - joint / 0.0032);
-    const hole = distance(gridDistance(u - 0.18, 1), gridDistance(v - 0.25, 2));
-    const other = distance(gridDistance(u - 0.82, 1), gridDistance(v - 0.25, 2));
-    const tie = Math.max(0, 1 - Math.min(hole, other) / 0.0075);
-    tone[i] =
-      0.86 + (cloud - 0.5) * 0.24 + (fine - 0.5) * 0.06 + ((streaks[i] ?? 0) - 0.5) * 0.05 -
-      groove * 0.34 - Math.min(1, tie * 1.6) * 0.32;
-    height[i] = 0.5 + (cloud - 0.5) * 0.1 + fine * 0.06 - groove * 0.5 - Math.min(1, tie * 2) * 0.5;
-    roughness[i] = 0.82 + (cloud - 0.5) * 0.2;
+    const cloud = (clouds[i] ?? 0) - 0.5;
+    const fine = (grain[i] ?? 0) - 0.5;
+    const pore = Math.max(0, (pores[i] ?? 0) - 0.93) * 8;
+    tone[i] = 0.91 + cloud * 0.16 + fine * 0.05 - pore * 0.2;
+    height[i] = 0.5 + cloud * 0.1 + fine * 0.06 - pore * 0.3;
+    roughness[i] = 0.84 + cloud * 0.16;
   }
-  for (const [x = 0, y = 0, radius = 0] of pores) {
-    const reach = Math.ceil(radius * size);
-    for (let dy = -reach; dy <= reach; dy += 1) {
-      for (let dx = -reach; dx <= reach; dx += 1) {
-        if (Math.hypot(dx, dy) > reach) continue;
-        const px = (Math.floor(x * size) + dx + size) % size;
-        const py = (Math.floor(y * size) + dy + size) % size;
-        const index = py * size + px;
-        tone[index] = (tone[index] ?? 1) - 0.12;
-        height[index] = (height[index] ?? 0) - 0.1;
-      }
-    }
-  }
-  return build({ size, metres: 2.6, tone, height, roughness, bump: 2.1 });
+  return build({ size, metres: 2.6, tone, height, roughness, bump: 2 });
 }
 
-/** Honed limestone slabs (1.3 m) with fine fossil-like inclusions. */
-export function createStoneFloor(size: number): SurfaceTextures {
-  const clouds = tileableNoise(size, 5, 5, 41);
-  const chips = tileableNoise(size, 90, 1, 53);
-  const veins = tileableNoise(size, 6, 4, 67);
+/** Light limestone with sediment layers and small open pores, for the walls. */
+export function createLimestone(size: number): SurfaceTextures {
+  const layers = tileableNoise(size, 2, 6, 131, 1 / 5);
+  const clouds = tileableNoise(size, 3, 5, 137);
+  const grain = tileableNoise(size, 72, 2, 139);
+  const pores = tileableNoise(size, 26, 2, 149, 1 / 2);
   const tone = new Float32Array(size * size);
   const height = new Float32Array(size * size);
   const roughness = new Float32Array(size * size);
-  const slabs = [0.0, -0.035, 0.03, -0.012];
   for (let i = 0; i < tone.length; i += 1) {
-    const u = (i % size) / size;
-    const v = Math.floor(i / size) / size;
-    const joint = Math.min(gridDistance(u, 2), gridDistance(v, 2));
-    const groove = Math.max(0, 1 - joint / 0.0022);
-    const slab = slabs[(u < 0.5 ? 0 : 1) + (v < 0.5 ? 0 : 2)] ?? 0;
-    const chip = (chips[i] ?? 0) > 0.8 ? 0.07 : (chips[i] ?? 0) < 0.17 ? -0.08 : 0;
-    const vein = Math.max(0, 1 - Math.abs((veins[i] ?? 0) - 0.5) * 26) * 0.05;
-    tone[i] = 0.87 + slab + ((clouds[i] ?? 0) - 0.5) * 0.17 + chip - vein - groove * 0.36;
-    height[i] = 0.5 - groove * 0.4;
-    roughness[i] = 0.36 + ((clouds[i] ?? 0) - 0.5) * 0.22 + groove * 0.4;
+    const layer = (layers[i] ?? 0) - 0.5;
+    const cloud = (clouds[i] ?? 0) - 0.5;
+    const fine = (grain[i] ?? 0) - 0.5;
+    const pore = Math.min(1, Math.max(0, (pores[i] ?? 0) - 0.76) * 9);
+    tone[i] = 0.92 + layer * 0.13 + cloud * 0.09 + fine * 0.035 - pore * 0.07;
+    height[i] = 0.5 + layer * 0.08 + fine * 0.05 - pore * 0.16;
+    roughness[i] = 0.7 + cloud * 0.16 + pore * 0.2;
   }
-  return build({ size, metres: 2.6, tone, height, roughness, bump: 1.6 });
+  return build({ size, metres: 2.6, tone, height, roughness, bump: 1.7 });
+}
+
+/** Honed grey limestone with small inclusions and pale veins, for the floor. */
+export function createStoneFloor(size: number): SurfaceTextures {
+  const clouds = tileableNoise(size, 4, 5, 41);
+  const chips = tileableNoise(size, 90, 1, 53);
+  const veins = tileableNoise(size, 3, 5, 67);
+  const tone = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
+  const roughness = new Float32Array(size * size);
+  for (let i = 0; i < tone.length; i += 1) {
+    const cloud = (clouds[i] ?? 0) - 0.5;
+    const chip = (chips[i] ?? 0) > 0.8 ? 0.05 : (chips[i] ?? 0) < 0.17 ? -0.06 : 0;
+    const vein = Math.max(0, 1 - Math.abs((veins[i] ?? 0) - 0.5) * 34);
+    tone[i] = 0.88 + cloud * 0.18 + chip + vein * 0.06;
+    height[i] = 0.5 + cloud * 0.05;
+    roughness[i] = 0.34 + cloud * 0.3 + vein * 0.06;
+  }
+  return build({ size, metres: 2.6, tone, height, roughness, bump: 0.8 });
 }
 
 export function createPlaster(size: number): SurfaceTextures {

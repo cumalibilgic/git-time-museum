@@ -1,5 +1,6 @@
 import type { FileKind } from '@git-time-museum/shared';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { MaterialKey } from '../materials/materialLibrary.ts';
 
@@ -31,29 +32,40 @@ class ModelBuilder {
     return this.add(material, new THREE.BoxGeometry(w, h, d), x, y, z);
   }
 
-  /** Stone plinth with a recessed foot; returns the height of its top. */
+  /** A box with softened edges, which catch the light like real material. */
+  soft(material: MaterialKey, w: number, h: number, d: number, x: number, y: number, z: number, radius = 0.012): this {
+    return this.add(material, new RoundedBoxGeometry(w, h, d, 1, radius), x, y, z);
+  }
+
+  /** Stone plinth with a recessed foot and a thin bronze line below its top. */
   plinth(height: number, width = 1.22, depth = 0.82): this {
-    this.box('metal', width - 0.12, 0.07, depth - 0.12, 0, 0.035, 0.68);
-    return this.box('stone', width, height - 0.07, depth, 0, (height + 0.07) / 2, 0.68);
+    const cap = 0.055;
+    this.box('gap', width - 0.1, 0.06, depth - 0.1, 0, 0.03, 0.68);
+    this.soft('stone', width, height - 0.06 - cap - 0.014, depth, 0, (height + 0.06 - cap - 0.014) / 2, 0.68);
+    this.box('brass', width - 0.03, 0.014, depth - 0.03, 0, height - cap - 0.007, 0.68);
+    return this.soft('stone', width, cap, depth, 0, height - cap / 2, 0.68);
   }
 
-  frame(w: number, h: number, bar: number, depth: number, y: number, z: number): this {
-    this.box('metal', w, bar, depth, 0, y + h / 2 - bar / 2, z);
-    this.box('metal', w, bar, depth, 0, y - h / 2 + bar / 2, z);
-    this.box('metal', bar, h - bar * 2, depth, -w / 2 + bar / 2, y, z);
-    return this.box('metal', bar, h - bar * 2, depth, w / 2 - bar / 2, y, z);
+  frame(w: number, h: number, bar: number, depth: number, y: number, z: number, material: MaterialKey = 'metal'): this {
+    this.soft(material, w, bar, depth, 0, y + h / 2 - bar / 2, z, 0.006);
+    this.soft(material, w, bar, depth, 0, y - h / 2 + bar / 2, z, 0.006);
+    this.soft(material, bar, h - bar, depth, -w / 2 + bar / 2, y, z, 0.006);
+    return this.soft(material, bar, h - bar, depth, w / 2 - bar / 2, y, z, 0.006);
   }
 
-  /** Glass cover with thin metal edges. */
+  /** Glass cover: polished glass edges in a bronze channel, without a cage. */
   vitrine(w: number, h: number, d: number, bottom: number, z: number): this {
     this.box('glass', w, h, d, 0, bottom + h / 2, z);
-    const t = 0.018;
+    const t = 0.009;
+    const top = bottom + h;
     for (const x of [-w / 2, w / 2]) {
-      for (const side of [-d / 2, d / 2]) this.box('metal', t, h, t, x, bottom + h / 2, z + side);
-      for (const y of [bottom, bottom + h]) this.box('metal', t, t, d, x, y, z);
+      for (const side of [-d / 2, d / 2]) this.box('glassEdge', t, h, t, x, bottom + h / 2, z + side);
+      this.box('glassEdge', t, t, d, x, top, z);
+      this.box('metal', 0.026, 0.034, d + 0.026, x, bottom + 0.017, z);
     }
     for (const side of [-d / 2, d / 2]) {
-      for (const y of [bottom, bottom + h]) this.box('metal', w, t, t, 0, y, z + side);
+      this.box('glassEdge', w, t, t, 0, top, z + side);
+      this.box('metal', w, 0.034, 0.026, 0, bottom + 0.017, z + side);
     }
     return this;
   }
@@ -69,16 +81,15 @@ class ModelBuilder {
   }
 }
 
-const ON_WALL = { y: 0.92, z: 0.035 };
-const ON_PLINTH = { y: 0.62, z: 1.105 };
+const ON_WALL = { y: 0.9, z: 0.035 };
+const ON_PLINTH = { y: 0.6, z: 1.105 };
 
 /** Digital panel for JavaScript and TypeScript. */
 function screenModel(): ExhibitModel {
   return new ModelBuilder()
-    .box('metal', 0.5, 0.5, 0.1, 0, 1.78, 0.05)
-    .box('metal', 1.76, 1.32, 0.07, 0, 1.78, 0.13)
-    .add('screen', new THREE.PlaneGeometry(1.66, 1.22), 0, 1.78, 0.168)
-    .box('accent', 1.66, 0.012, 0.012, 0, 1.135, 0.16)
+    .box('gap', 1.3, 0.9, 0.06, 0, 1.78, 0.03)
+    .soft('metal', 1.78, 1.34, 0.05, 0, 1.78, 0.085, 0.014)
+    .add('screen', new THREE.PlaneGeometry(1.7, 1.26), 0, 1.78, 0.1115)
     .build(ON_WALL);
 }
 
@@ -91,39 +102,40 @@ function helixModel(): ExhibitModel {
       const radius = 0.2 + 0.05 * Math.sin(t * Math.PI);
       return new THREE.Vector3(Math.cos(angle) * radius, t * 0.92, Math.sin(angle) * radius);
     });
-    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 90, 0.058, 12);
+    return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 96, 0.05, 14);
   };
   return new ModelBuilder()
     .plinth(0.95)
-    .add('metal', new THREE.CylinderGeometry(0.4, 0.4, 0.035, 48), 0, 0.968, 0.68)
+    .add('metal', new THREE.CylinderGeometry(0.4, 0.4, 0.03, 56), 0, 0.965, 0.68)
     .add('brass', ribbon(0), 0, 1.06, 0.68)
     .add('steel', ribbon(Math.PI), 0, 1.06, 0.68)
     .add('glass', new THREE.CylinderGeometry(0.38, 0.38, 1.15, 40, 1, true), 0, 1.56, 0.68)
-    .add('metal', new THREE.TorusGeometry(0.38, 0.011, 8, 48).rotateX(Math.PI / 2), 0, 2.135, 0.68)
+    .add('glassEdge', new THREE.TorusGeometry(0.38, 0.007, 8, 56).rotateX(Math.PI / 2), 0, 2.135, 0.68)
+    .add('metal', new THREE.TorusGeometry(0.385, 0.014, 8, 56).rotateX(Math.PI / 2), 0, 0.992, 0.68)
     .build(ON_PLINTH);
 }
 
-/** Stone stele with inlaid lines for other languages. */
+/** Dark basalt stele with inlaid lines for other languages. */
 function steleModel(): ExhibitModel {
   const model = new ModelBuilder()
-    .box('metal', 1.2, 0.1, 0.5, 0, 0.05, 0.42)
-    .box('stone', 1.06, 2.2, 0.26, 0, 1.2, 0.42);
-  const lengths = [0.62, 0.44, 0.7, 0.3, 0.54, 0.66, 0.38, 0.58];
+    .soft('stone', 1.24, 0.12, 0.62, 0, 0.06, 0.42)
+    .soft('slate', 1.06, 2.14, 0.2, 0, 1.19, 0.42, 0.016);
+  const lengths = [0.62, 0.44, 0.7, 0.3, 0.54, 0.66, 0.38, 0.58, 0.46, 0.24];
   lengths.forEach((length, i) => {
-    const indent = [0, 0.1, 0.1, 0.2, 0.2, 0.1, 0.1, 0][i] ?? 0;
+    const indent = [0, 0.1, 0.1, 0.2, 0.2, 0.1, 0.1, 0, 0.1, 0][i] ?? 0;
     const material = i === 3 ? 'accent' : 'brass';
-    model.box(material, length, 0.03, 0.014, -0.4 + indent + length / 2, 2.1 - i * 0.11, 0.553);
+    model.box(material, length, 0.022, 0.012, -0.4 + indent + length / 2, 2.1 - i * 0.1, 0.521);
   });
-  return model.build({ y: 0.82, z: 0.565 });
+  return model.build({ y: 0.82, z: 0.535 });
 }
 
 /** Fanned fins for style sheets. */
 function finsModel(): ExhibitModel {
   const model = new ModelBuilder().plinth(0.95);
-  const materials: MaterialKey[] = ['brass', 'wood', 'paper', 'steel', 'enamel', 'paper', 'metal'];
+  const materials: MaterialKey[] = ['brass', 'wood', 'paper', 'steel', 'enamel', 'slate', 'metal'];
   materials.forEach((material, i) => {
     const angle = ((i - 3) / 3) * 0.62;
-    const fin = new THREE.BoxGeometry(0.105, 1.12, 0.02);
+    const fin = new RoundedBoxGeometry(0.125, 1.12, 0.014, 1, 0.005);
     fin.translate(0, 0.56, 0).rotateZ(-angle);
     model.add(material, fin, 0, 0.99, 0.62 + i * 0.03);
   });
@@ -161,33 +173,33 @@ function bookModel(): ExhibitModel {
     .build(ON_PLINTH);
 }
 
-/** Framed picture for images. */
+/** Framed print with a deep mat for images. */
 function pictureModel(): ExhibitModel {
   return new ModelBuilder()
-    .box('paper', 1.74, 1.4, 0.03, 0, 1.86, 0.03)
-    .frame(1.82, 1.48, 0.045, 0.09, 1.86, 0.045)
-    .add('artwork', new THREE.PlaneGeometry(1.4, 1.09), 0, 1.86, 0.05)
-    .box('metal', 0.03, 0.03, 0.3, 0, 2.66, 0.15)
-    .box('brass', 0.7, 0.045, 0.07, 0, 2.66, 0.3)
-    .build({ y: 0.92, z: 0.035 });
+    .box('paper', 1.76, 1.42, 0.02, 0, 1.86, 0.035)
+    .frame(1.84, 1.5, 0.034, 0.075, 1.86, 0.0475, 'wood')
+    .frame(1.43, 1.12, 0.012, 0.012, 1.86, 0.05, 'paper')
+    .add('artwork', new THREE.PlaneGeometry(1.41, 1.1), 0, 1.86, 0.047)
+    .build(ON_WALL);
 }
 
-/** Panel of key and value tiles for configuration and data. */
+/** Rail with key and value plates for configuration and data. */
 function tilesModel(): ExhibitModel {
-  const model = new ModelBuilder().box('metal', 1.5, 1.5, 0.05, 0, 1.85, 0.05);
-  const rows = 6;
-  for (let row = 0; row < rows; row += 1) {
-    const y = 2.44 - row * 0.236;
-    const width = [0.72, 0.5, 0.82, 0.62, 0.4, 0.74][row] ?? 0.6;
-    model.box('brass', 0.36, 0.15, 0.035, -0.48, y, 0.09);
-    model.box(row === 2 ? 'enamel' : 'steel', width, 0.15, 0.022, -0.24 + width / 2, y, 0.085);
-  }
+  const model = new ModelBuilder()
+    .box('gap', 1.36, 1.36, 0.03, 0, 1.85, 0.015)
+    .soft('slate', 1.6, 1.56, 0.035, 0, 1.85, 0.05, 0.01);
+  const widths = [0.72, 0.5, 0.86, 0.62, 0.4, 0.74, 0.56];
+  widths.forEach((width, row) => {
+    const y = 2.47 - row * 0.207;
+    model.soft('brass', 0.34, 0.135, 0.03, -0.52, y, 0.08, 0.007);
+    model.soft(row === 2 ? 'enamel' : 'steel', width, 0.135, 0.018, -0.3 + width / 2, y, 0.075, 0.005);
+  });
   return model.build(ON_WALL);
 }
 
 /** Grid of test specimens on pins for test files. */
 function specimenModel(): ExhibitModel {
-  const model = new ModelBuilder().plinth(0.95).box('metal', 0.98, 0.03, 0.6, 0, 0.98, 0.68);
+  const model = new ModelBuilder().plinth(0.95).soft('slate', 0.94, 0.035, 0.58, 0, 0.968, 0.68, 0.006);
   for (let row = 0; row < 3; row += 1) {
     for (let column = 0; column < 4; column += 1) {
       const x = -0.36 + column * 0.24;
@@ -197,7 +209,7 @@ function specimenModel(): ExhibitModel {
       const sample =
         (row * 4 + column) % 5 === 2
           ? new THREE.OctahedronGeometry(0.078)
-          : new THREE.SphereGeometry(0.066, 20, 14);
+          : new THREE.SphereGeometry(0.062, 24, 16);
       model.add((row + column) % 3 === 0 ? 'brass' : 'enamel', sample, x, 1.04 + height, z);
     }
   }
@@ -216,10 +228,10 @@ function sphereModel(): ExhibitModel {
 
 /** Drawer cabinet holding the files that exceed the capacity of a hall. */
 export function createArchiveModel(): ExhibitModel {
-  const model = new ModelBuilder().box('metal', 1.7, 1.9, 0.6, 0, 0.95, 0.3);
+  const model = new ModelBuilder().soft('metal', 1.7, 1.9, 0.6, 0, 0.95, 0.3);
   for (let row = 0; row < 6; row += 1) {
     for (const x of [-0.41, 0.41]) {
-      model.box('wood', 0.78, 0.26, 0.03, x, 0.22 + row * 0.295, 0.61);
+      model.soft('wood', 0.78, 0.26, 0.03, x, 0.22 + row * 0.295, 0.61);
       model.box('brass', 0.18, 0.02, 0.03, x, 0.27 + row * 0.295, 0.635);
     }
   }

@@ -78,3 +78,45 @@ export function addWall(batch: GeometryBatch, options: WallOptions): void {
   }
   piece(cursor, length, 0, height);
 }
+
+export interface OutsideOptions {
+  /** Doors at the entrance, at the far end and in the side walls. */
+  readonly front?: readonly Opening[];
+  readonly back?: readonly Opening[];
+  readonly left?: readonly Opening[];
+  readonly right?: readonly Opening[];
+}
+
+/**
+ * Outer faces and the cut edge of the walls. Only the view from above shows
+ * them; inside the building every wall is a single surface.
+ */
+export function addOutside(batch: GeometryBatch, room: RoomBox, thickness: number, doors: OutsideOptions): void {
+  const { x0, x1, z0, z1, height } = room;
+  const t = thickness;
+  const shade: Shade = (_x, y) => 0.72 + 0.28 * Math.min(1, y / height);
+  const wall = (
+    start: readonly [number, number],
+    direction: readonly [number, number],
+    length: number,
+    openings: readonly Opening[] = [],
+  ): void => {
+    addWall(batch, { material: 'concrete', start, direction, length, height, openings, shade });
+  };
+  const moved = (openings: readonly Opening[] = [], length: number): Opening[] =>
+    openings.map((opening) => ({ ...opening, at: length + t - opening.at }));
+  const width = x1 - x0;
+  const depth = z1 - z0;
+  wall([x0 - t, z0 - t], [0, 1], depth + t * 2, moved(doors.left, depth));
+  wall([x1 + t, z1 + t], [0, -1], depth + t * 2, moved(doors.right, depth));
+  wall([x1 + t, z0 - t], [-1, 0], width + t * 2, moved(doors.back, width));
+  wall([x0 - t, z1 + t], [1, 0], width + t * 2, moved(doors.front, width));
+
+  const top = (ax: number, bx: number, az: number, bz: number): void => {
+    batch.panel('cut', [ax, height, bz], [bx - ax, 0, 0], [0, 0, az - bz]);
+  };
+  top(x0 - t, x0, z0 - t, z1 + t);
+  top(x1, x1 + t, z0 - t, z1 + t);
+  top(x0, x1, z0 - t, z0);
+  top(x0, x1, z1, z1 + t);
+}

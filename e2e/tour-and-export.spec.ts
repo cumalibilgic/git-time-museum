@@ -5,13 +5,15 @@ import { MuseumApp } from './museum.ts';
 test.use({ contextOptions: { reducedMotion: 'no-preference' } });
 
 test('the cinematic tour plays, pauses and ends', async ({ page }) => {
+  // A tour lets at most half a second pass per frame, so slow machines need longer for a shot.
+  test.slow();
   const app = new MuseumApp(page);
   await app.openDemo();
   await page.getByRole('button', { name: 'Cinematic Tour' }).click();
   await expect(app.museum).toHaveAttribute('data-tour', 'tour');
   await expect(app.museum).toHaveAttribute('data-commit', '0');
   await expect(app.panel).toBeHidden();
-  await expect(page.getByRole('group', { name: 'Tour' })).toContainText('2 / 8');
+  await expect(page.getByRole('group', { name: 'Tour' })).toContainText('2 / 8', { timeout: 60_000 });
 
   await page.getByRole('button', { name: 'Pause Tour' }).click();
   await app.settled();
